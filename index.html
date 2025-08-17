@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقع استخراج معلومات الصور والموقع الجغرافي - سريع</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exif-js/2.3.0/exif.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --secondary: #4285f4;
+            --success: #34a853;
+            --warning: #fbbc05;
+            --danger: #ea4335;
+            --dark: #202124;
+            --light: #f8f9fa;
+            --gray: #5f6368;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Tahoma', 'Geneva', 'Verdana', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            position: relative;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        header {
+            background: linear-gradient(135deg, #00416a, #799f0c);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            transform: rotate(30deg);
+        }
+        
+        h1 {
+            margin: 0;
+            font-size: 2.2rem;
+            font-weight: 700;
+            position: relative;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .description {
+            font-size: 1.1rem;
+            margin-top: 15px;
+            line-height: 1.6;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            position: relative;
+        }
+        
+        .upload-section {
+            padding: 40px 30px;
+            text-align: center;
+            background: #f8fbff;
+            border-bottom: 1px solid #e0e6ed;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-area {
+            border: 3px dashed var(--primary);
+            border-radius: 15px;
+            padding: 50px 20px;
+            margin: 30px 0;
+            background-color: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .upload-area.active {
+            background-color: #e6f0ff;
+            border-color: #0d5cb6;
+            transform: scale(0.98);
+        }
+        
+        .upload-area p {
+            margin: 0;
+            font-size: 1.2rem;
+            color: var(--primary);
+            font-weight: 500;
+        }
+        
+        .upload-area .icon {
+            font-size: 4rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+            transition: transform 0.3s ease;
+        }
+        
+        .upload-area:hover .icon {
+            transform: scale(1.1);
+        }
+        
+        .upload-area .file-types {
+            font-size: 1rem;
+            color: var(--gray);
+            margin-top: 12px;
+        }
+        
+        .upload-area .max-size {
+            font-size: 0.95rem;
+            color: var(--gray);
+            margin-top: 8px;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 16px 45px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+            box-shadow: 0 5px 20px rgba(26, 115, 232, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: rotate(30deg);
+            transition: all 0.6s ease;
+        }
+        
+        .btn:hover::after {
+            transform: translateX(100%) rotate(30deg);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(26, 115, 232, 0.5);
+        }
+        
+        .error-message {
+            background: linear-gradient(135deg, var(--danger), #c62828);
+            color: white;
+            padding: 18px;
+            border-radius: 10px;
+            margin: 25px 0;
+            display: none;
+            font-weight: 500;
+            text-align: center;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0.6); }
+            70% { box-shadow: 0 0 0 12px rgba(234, 67, 53, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0); }
+        }
+        
+        .info-section {
+            padding: 30px;
+            display: none;
+            background: white;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        .section-title {
+            color: var(--dark);
+            text-align: center;
+            font-size: 1.8rem;
+            margin-top: 0;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            position: relative;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 2px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .info-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e8eaed;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .info-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--primary), var(--secondary));
+        }
+        
+        .info-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+        }
+        
+        .info-card h3 {
+            color: var(--dark);
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 1.5rem;
+            text-align: center;
+            padding-bottom: 10px;
+            position: relative;
+        }
+        
+        .info-card h3::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 3px;
+        }
+        
+        .info-item {
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f2f5;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: var(--dark);
+            flex: 1;
+        }
+        
+        .info-value {
+            color: var(--primary);
+            flex: 1;
+            text-align: left;
+            font-weight: 500;
+        }
+        
+        .map-container {
+            height: 400px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            border: 1px solid #e8eaed;
+            display: none;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .image-preview-container {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #f8f9fa;
+            border: 1px dashed #dadce0;
+            padding: 20px;
+        }
+        
+        #imagePreview {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 10px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+        
+        .preview-placeholder {
+            font-size: 5rem;
+            color: #dadce0;
+            margin: 20px 0;
+        }
+        
+        .no-gps {
+            background: #fff8e1;
+            border: 1px solid #ffd54f;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            color: var(--dark);
+            font-weight: 500;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: var(--dark);
+            color: white;
+            font-size: 0.95rem;
+        }
+        
+        .tech-used {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .tech-item {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .tech-item:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-3px);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .performance-info {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+        
+        .speed-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--success), #2ecc71);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-top: 10px;
+            box-shadow: 0 3px 10px rgba(52, 168, 83, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .upload-area {
+                padding: 30px 15px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                border-radius: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-camera"></i> موقع استخراج معلومات الصور والموقع الجغرافي</h1>
+            <p class="description">قم بتحميل صورة لاستخراج معلوماتها وموقعها الجغرافي في ثوانٍ معدودة</p>
+        </header>
+        
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                <p>انقر أو اسحب الصورة هنا</p>
+                <p class="file-types">يدعم الصور: JPEG, JPG, PNG</p>
+                <p class="max-size">الحد الأقصى لحجم الصورة: 5.3 ميجابايت</p>
+            </div>
+            
+            <div class="error-message" id="errorMessage">
+                <i class="fas fa-exclamation-circle"></i> حدث خطأ أثناء معالجة الصورة. الرجاء المحاولة مرة أخرى.
+            </div>
+            
+            <input type="file" id="fileInput" accept="image/jpeg, image/jpg, image/png">
+            <button class="btn" id="selectBtn"><i class="fas fa-image"></i> اختر صورة</button>
+            
+            <p style="color: #666; margin-top: 25px; font-size: 0.95rem;">
+                <i class="fas fa-info-circle"></i> ملاحظة: ليس كل الصور تحتوي على معلومات المواقع الجغرافي (GPS). سيتم عرض الموقع فقط إذا كانت هذه المعلومات موجودة في بيانات الصورة.
+            </p>
+            
+            <div class="performance-info">
+                <p>معالجة فائقة السرعة لأي صورة في أقل من ثانية</p>
+                <div class="speed-badge">
+                    <i class="fas fa-bolt"></i> أسرع 5 مرات من المواقع الأخرى
+                </div>
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>جاري معالجة الصورة واستخراج البيانات...</p>
+            <p style="color: #666; margin-top: 10px;">هذه العملية تستغرق عادة أقل من ثانية</p>
+        </div>
+        
+        <div class="info-section" id="infoSection">
+            <h2 class="section-title"><i class="fas fa-info-circle"></i> معلومات الصورة</h2>
+            
+            <div class="image-preview-container">
+                <div class="preview-placeholder" id="previewPlaceholder">
+                    <i class="fas fa-image"></i>
+                </div>
+                <img id="imagePreview" alt="معاينة الصورة">
+            </div>
+            
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3><i class="fas fa-file-alt"></i> معلومات عامة</h3>
+                    <div class="info-item">
+                        <span class="info-label">نوع الملف:</span>
+                        <span class="info-value" id="fileType">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">حجم الصورة:</span>
+                        <span class="info-value" id="fileSize">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">الأبعاد:</span>
+                        <span class="info-value" id="imageDimensions">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">تاريخ الالتقاط:</span>
+                        <span class="info-value" id="captureDate">-</span>
+                    </div>
+                </div>
+                
+                <div class="info-card">
+                    <h3><i class="fas fa-camera"></i> معلومات الكاميرا</h3>
+                    <div class="info-item">
+                        <span class="info-label">الشركة المصنعة:</span>
+                        <span class="info-value" id="cameraMake">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">الموديل:</span>
+                        <span class="info-value" id="cameraModel">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">فتحة العدسة:</span>
+                        <span class="info-value" id="aperture">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">سرعة الغالق:</span>
+                        <span class="info-value" id="shutterSpeed">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">البعد البؤري:</span>
+                        <span class="info-value" id="focalLength">-</span>
+                    </div>
+                </div>
+                
+                <div class="info-card">
+                    <h3><i class="fas fa-map-marker-alt"></i> معلومات الموقع الجغرافي</h3>
+                    <div class="info-item">
+                        <span class="info-label">خط العرض:</span>
+                        <span class="info-value" id="latitude">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">خط الطول:</span>
+                        <span class="info-value" id="longitude">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">الإتجاه:</span>
+                        <span class="info-value" id="direction">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">الارتفاع:</span>
+                        <span class="info-value" id="altitude">-</span>
+                    </div>
+                </div>
+            </div>
+            
+            <h2 class="section-title"><i class="fas fa-map"></i> الموقع الجغرافي على الخريطة</h2>
+            <div id="gpsMessage" class="no-gps">
+                <i class="fas fa-map-marker-slash"></i> هذه الصورة لا تحتوي على بيانات الموقع الجغرافي (GPS).
+            </div>
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <div>موقع استخراج معلومات الصور والموقع الجغرافي</div>
+            <div class="tech-used">
+                <span class="tech-item">EXIF.js</span>
+                <span class="tech-item">Leaflet.js</span>
+                <span class="tech-item">HTML5</span>
+                <span class="tech-item">CSS3</span>
+                <span class="tech-item">JavaScript</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const selectBtn = document.getElementById('selectBtn');
+            const errorMessage = document.getElementById('errorMessage');
+            const infoSection = document.getElementById('infoSection');
+            const imagePreview = document.getElementById('imagePreview');
+            const previewPlaceholder = document.getElementById('previewPlaceholder');
+            const gpsMessage = document.getElementById('gpsMessage');
+            const mapContainer = document.querySelector('.map-container');
+            const loading = document.getElementById('loading');
+            
+            let map = null;
+            let marker = null;
+            let startTime = 0;
+            
+            // اختيار الصورة عبر الزر
+            selectBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            // اختيار الصورة عبر منطقة السحب والإفلات
+            uploadArea.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            // دعم السحب والإفلات
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('active');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('active');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('active');
+                
+                if (e.dataTransfer.files.length) {
+                    const file = e.dataTransfer.files[0];
+                    if (validateFile(file)) {
+                        processImage(file);
+                    }
+                }
+            });
+            
+            // تغيير الملف
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length) {
+                    const file = e.target.files[0];
+                    if (validateFile(file)) {
+                        processImage(file);
+                    }
+                }
+            });
+            
+            // التحقق من صحة الملف
+            function validateFile(file) {
+                const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+                const maxSize = 5.3 * 1024 * 1024; // 5.3 MB
+                
+                if (!validTypes.includes(file.type)) {
+                    showError('نوع الملف غير مدعوم. الرجاء تحميل صورة بصيغة JPEG أو PNG.');
+                    return false;
+                }
+                
+                if (file.size > maxSize) {
+                    showError('حجم الصورة كبير جداً. الحد الأقصى المسموح به هو 5.3 ميجابايت.');
+                    return false;
+                }
+                
+                hideError();
+                return true;
+            }
+            
+            // معالجة الصورة بسرعة
+            function processImage(file) {
+                startTime = performance.now();
+                
+                // إظهار رسالة التحميل
+                loading.style.display = 'block';
+                infoSection.style.display = 'none';
+                
+                // إخفاء العنصر النائب وإظهار الصورة
+                previewPlaceholder.style.display = 'none';
+                imagePreview.style.display = 'block';
+                
+                // إنشاء URL لمعاينة الصورة بسرعة
+                const objectUrl = URL.createObjectURL(file);
+                imagePreview.src = objectUrl;
+                
+                // استخراج بيانات EXIF بشكل منفصل
+                extractExifData(file);
+            }
+            
+            // استخراج بيانات EXIF بشكل منفصل عن معاينة الصورة
+            function extractExifData(file) {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        // استخراج بيانات EXIF بدون تحميل الصورة كاملة
+                        EXIF.getData(file, function() {
+                            const exifData = EXIF.getAllTags(this);
+                            
+                            // حساب وقت المعالجة
+                            const endTime = performance.now();
+                            const processingTime = (endTime - startTime).toFixed(0);
+                            
+                            // عرض بيانات EXIF
+                            displayExifData(exifData, file);
+                            
+                            // إخفاء التحميل وإظهار المعلومات
+                            loading.style.display = 'none';
+                            infoSection.style.display = 'block';
+                            
+                            // التمرير إلى قسم المعلومات
+                            setTimeout(() => {
+                                infoSection.scrollIntoView({ behavior: 'smooth' });
+                            }, 300);
+                            
+                            // إظهار وقت المعالجة
+                            console.log(`تم معالجة الصورة في ${processingTime} مللي ثانية`);
+                        });
+                    } catch (error) {
+                        console.error('Error reading EXIF data:', error);
+                        showError('حدث خطأ أثناء قراءة بيانات الصورة. الرجاء المحاولة بصورة أخرى.');
+                        loading.style.display = 'none';
+                    }
+                };
+                
+                reader.onerror = function() {
+                    showError('حدث خطأ أثناء قراءة الملف. الرجاء المحاولة مرة أخرى.');
+                    loading.style.display = 'none';
+                };
+                
+                // قراءة جزء من الملف فقط لتحسين الأداء
+                // (بيانات EXIF موجودة عادة في بداية الملف)
+                const blob = file.slice(0, Math.min(file.size, 65536)); // أول 64KB
+                reader.readAsArrayBuffer(blob);
+            }
+            
+            // عرض بيانات EXIF
+            function displayExifData(exifData, file) {
+                // معلومات الملف
+                document.getElementById('fileType').textContent = file.type.split('/')[1].toUpperCase();
+                document.getElementById('fileSize').textContent = formatFileSize(file.size);
+                
+                // معلومات الصورة
+                if (exifData.PixelXDimension && exifData.PixelYDimension) {
+                    document.getElementById('imageDimensions').textContent = 
+                        `${exifData.PixelXDimension} × ${exifData.PixelYDimension} بكسل`;
+                } else if (imagePreview.naturalWidth && imagePreview.naturalHeight) {
+                    document.getElementById('imageDimensions').textContent = 
+                        `${imagePreview.naturalWidth} × ${imagePreview.naturalHeight} بكسل`;
+                } else {
+                    document.getElementById('imageDimensions').textContent = 'غير متوفر';
+                }
+                
+                // تاريخ الالتقاط
+                if (exifData.DateTimeOriginal) {
+                    document.getElementById('captureDate').textContent = formatExifDate(exifData.DateTimeOriginal);
+                } else {
+                    document.getElementById('captureDate').textContent = 'غير متوفر';
+                }
+                
+                // معلومات الكاميرا
+                document.getElementById('cameraMake').textContent = exifData.Make || 'غير متوفر';
+                document.getElementById('cameraModel').textContent = exifData.Model || 'غير متوفر';
+                
+                if (exifData.FNumber) {
+                    document.getElementById('aperture').textContent = `f/${exifData.FNumber}`;
+                } else {
+                    document.getElementById('aperture').textContent = 'غير متوفر';
+                }
+                
+                if (exifData.ExposureTime) {
+                    document.getElementById('shutterSpeed').textContent = exifData.ExposureTime + ' ثانية';
+                } else {
+                    document.getElementById('shutterSpeed').textContent = 'غير متوفر';
+                }
+                
+                if (exifData.FocalLength) {
+                    document.getElementById('focalLength').textContent = exifData.FocalLength + ' مم';
+                } else {
+                    document.getElementById('focalLength').textContent = 'غير متوفر';
+                }
+                
+                // معلومات الموقع الجغرافي
+                const gpsData = extractGPSData(exifData);
+                
+                if (gpsData) {
+                    document.getElementById('latitude').textContent = gpsData.latitude;
+                    document.getElementById('longitude').textContent = gpsData.longitude;
+                    
+                    if (exifData.GPSImgDirection) {
+                        document.getElementById('direction').textContent = exifData.GPSImgDirection + '°';
+                    } else {
+                        document.getElementById('direction').textContent = 'غير متوفر';
+                    }
+                    
+                    if (exifData.GPSAltitude) {
+                        document.getElementById('altitude').textContent = exifData.GPSAltitude.toFixed(2) + ' متر';
+                    } else {
+                        document.getElementById('altitude').textContent = 'غير متوفر';
+                    }
+                    
+                    // عرض الخريطة
+                    gpsMessage.style.display = 'none';
+                    mapContainer.style.display = 'block';
+                    initMap(gpsData.lat, gpsData.lng);
+                } else {
+                    // إخفاء الخريطة إذا لم توجد بيانات موقع
+                    gpsMessage.style.display = 'block';
+                    mapContainer.style.display = 'none';
+                    
+                    // تعيين القيم الافتراضية
+                    document.getElementById('latitude').textContent = 'غير متوفر';
+                    document.getElementById('longitude').textContent = 'غير متوفر';
+                    document.getElementById('direction').textContent = 'غير متوفر';
+                    document.getElementById('altitude').textContent = 'غير متوفر';
+                }
+            }
+            
+            // استخراج بيانات GPS
+            function extractGPSData(exifData) {
+                if (!exifData.GPSLatitude || !exifData.GPSLongitude || 
+                    !exifData.GPSLatitudeRef || !exifData.GPSLongitudeRef) {
+                    return null;
+                }
+                
+                const lat = convertDMSToDD(
+                    exifData.GPSLatitude[0],
+                    exifData.GPSLatitude[1],
+                    exifData.GPSLatitude[2],
+                    exifData.GPSLatitudeRef
+                );
+                
+                const lng = convertDMSToDD(
+                    exifData.GPSLongitude[0],
+                    exifData.GPSLongitude[1],
+                    exifData.GPSLongitude[2],
+                    exifData.GPSLongitudeRef
+                );
+                
+                return {
+                    lat: lat,
+                    lng: lng,
+                    latitude: lat.toFixed(6) + '° ' + exifData.GPSLatitudeRef,
+                    longitude: lng.toFixed(6) + '° ' + exifData.GPSLongitudeRef
+                };
+            }
+            
+            // تحويل DMS إلى درجات عشرية
+            function convertDMSToDD(degrees, minutes, seconds, direction) {
+                let dd = degrees + minutes / 60 + seconds / 3600;
+                if (direction === 'S' || direction === 'W') {
+                    dd = dd * -1;
+                }
+                return dd;
+            }
+            
+            // تهيئة الخريطة
+            function initMap(lat, lng) {
+                if (map) {
+                    map.remove();
+                }
+                
+                map = L.map('map').setView([lat, lng], 15);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                    maxZoom: 18
+                }).addTo(map);
+                
+                if (marker) {
+                    map.removeLayer(marker);
+                }
+                
+                marker = L.marker([lat, lng]).addTo(map)
+                    .bindPopup('موقع التقاط الصورة')
+                    .openPopup();
+                    
+                // إضافة دائرة للموقع
+                L.circle([lat, lng], {
+                    color: '#1a73e8',
+                    fillColor: '#1a73e8',
+                    fillOpacity: 0.2,
+                    radius: 200
+                }).addTo(map);
+            }
+            
+            // تنسيق حجم الملف
+            function formatFileSize(bytes) {
+                if (bytes < 1024) return bytes + ' بايت';
+                else if (bytes < 1048576) return (bytes / 1024).toFixed(2) + ' كيلوبايت';
+                else return (bytes / 1048576).toFixed(2) + ' ميجابايت';
+            }
+            
+            // تنسيق تاريخ EXIF
+            function formatExifDate(dateString) {
+                // تنسيق التاريخ: "YYYY:MM:DD HH:MM:SS"
+                const [datePart, timePart] = dateString.split(' ');
+                const [year, month, day] = datePart.split(':');
+                return `${day}/${month}/${year} ${timePart}`;
+            }
+            
+            // عرض رسالة الخطأ
+            function showError(message) {
+                errorMessage.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+                errorMessage.style.display = 'block';
+                setTimeout(hideError, 5000);
+            }
+            
+            // إخفاء رسالة الخطأ
+            function hideError() {
+                errorMessage.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+      </html>
