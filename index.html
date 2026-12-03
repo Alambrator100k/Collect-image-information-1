@@ -1,923 +1,540 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>موقع استخراج معلومات الصور والموقع الجغرافي - سريع</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/exif-js/2.3.0/exif.min.js"></script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        :root {
-            --primary: #1a73e8;
-            --secondary: #4285f4;
-            --success: #34a853;
-            --warning: #fbbc05;
-            --danger: #ea4335;
-            --dark: #202124;
-            --light: #f8f9fa;
-            --gray: #5f6368;
-        }
-        
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', 'Tahoma', 'Geneva', 'Verdana', sans-serif;
-        }
-        
-        body {
-            background: linear-gradient(135deg, #1a2a6c, #b21f1f);
-            color: #333;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
-        
-        .container {
-            width: 100%;
-            max-width: 1000px;
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
-            overflow: hidden;
-            position: relative;
-            animation: fadeIn 0.8s ease;
-        }
-        
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(30px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        header {
-            background: linear-gradient(135deg, #00416a, #799f0c);
-            color: white;
-            padding: 25px 30px;
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        header::before {
-            content: "";
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
-            transform: rotate(30deg);
-        }
-        
-        h1 {
-            margin: 0;
-            font-size: 2.2rem;
-            font-weight: 700;
-            position: relative;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-        }
-        
-        .description {
-            font-size: 1.1rem;
-            margin-top: 15px;
-            line-height: 1.6;
-            max-width: 800px;
-            margin-left: auto;
-            margin-right: auto;
-            position: relative;
-        }
-        
-        .upload-section {
-            padding: 40px 30px;
-            text-align: center;
-            background: #f8fbff;
-            border-bottom: 1px solid #e0e6ed;
-            transition: all 0.3s ease;
-        }
-        
-        .upload-area {
-            border: 3px dashed var(--primary);
-            border-radius: 15px;
-            padding: 50px 20px;
-            margin: 30px 0;
-            background-color: rgba(255, 255, 255, 0.9);
-            cursor: pointer;
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .upload-area.active {
-            background-color: #e6f0ff;
-            border-color: #0d5cb6;
-            transform: scale(0.98);
-        }
-        
-        .upload-area p {
-            margin: 0;
-            font-size: 1.2rem;
-            color: var(--primary);
-            font-weight: 500;
-        }
-        
-        .upload-area .icon {
-            font-size: 4rem;
-            color: var(--primary);
-            margin-bottom: 15px;
-            transition: transform 0.3s ease;
-        }
-        
-        .upload-area:hover .icon {
-            transform: scale(1.1);
-        }
-        
-        .upload-area .file-types {
-            font-size: 1rem;
-            color: var(--gray);
-            margin-top: 12px;
-        }
-        
-        .upload-area .max-size {
-            font-size: 0.95rem;
-            color: var(--gray);
-            margin-top: 8px;
-        }
-        
-        #fileInput {
-            display: none;
-        }
-        
-        .btn {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            border: none;
-            padding: 16px 45px;
-            font-size: 1.1rem;
-            border-radius: 50px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            margin-top: 15px;
-            box-shadow: 0 5px 20px rgba(26, 115, 232, 0.3);
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .btn::after {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: rgba(255, 255, 255, 0.2);
-            transform: rotate(30deg);
-            transition: all 0.6s ease;
-        }
-        
-        .btn:hover::after {
-            transform: translateX(100%) rotate(30deg);
-        }
-        
-        .btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(26, 115, 232, 0.5);
-        }
-        
-        .error-message {
-            background: linear-gradient(135deg, var(--danger), #c62828);
-            color: white;
-            padding: 18px;
-            border-radius: 10px;
-            margin: 25px 0;
-            display: none;
-            font-weight: 500;
-            text-align: center;
-            animation: pulse 2s infinite;
-        }
-        
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0.6); }
-            70% { box-shadow: 0 0 0 12px rgba(234, 67, 53, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0); }
-        }
-        
-        .info-section {
-            padding: 30px;
-            display: none;
-            background: white;
-            animation: fadeIn 0.8s ease;
-        }
-        
-        .section-title {
-            color: var(--dark);
-            text-align: center;
-            font-size: 1.8rem;
-            margin-top: 0;
-            margin-bottom: 30px;
-            padding-bottom: 15px;
-            position: relative;
-        }
-        
-        .section-title::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 100px;
-            height: 4px;
-            background: linear-gradient(90deg, var(--primary), var(--secondary));
-            border-radius: 2px;
-        }
-        
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 25px;
-            margin-bottom: 40px;
-        }
-        
-        .info-card {
-            background: white;
-            border-radius: 15px;
-            padding: 25px;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
-            border: 1px solid #e8eaed;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .info-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 5px;
-            height: 100%;
-            background: linear-gradient(to bottom, var(--primary), var(--secondary));
-        }
-        
-        .info-card:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
-        }
-        
-        .info-card h3 {
-            color: var(--dark);
-            margin-top: 0;
-            margin-bottom: 25px;
-            font-size: 1.5rem;
-            text-align: center;
-            padding-bottom: 10px;
-            position: relative;
-        }
-        
-        .info-card h3::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 60px;
-            height: 3px;
-            background: linear-gradient(90deg, var(--primary), var(--secondary));
-            border-radius: 3px;
-        }
-        
-        .info-item {
-            margin-bottom: 18px;
-            display: flex;
-            justify-content: space-between;
-            padding: 12px 0;
-            border-bottom: 1px solid #f0f2f5;
-        }
-        
-        .info-label {
-            font-weight: 600;
-            color: var(--dark);
-            flex: 1;
-        }
-        
-        .info-value {
-            color: var(--primary);
-            flex: 1;
-            text-align: left;
-            font-weight: 500;
-        }
-        
-        .map-container {
-            height: 400px;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-            margin-bottom: 30px;
-            border: 1px solid #e8eaed;
-            display: none;
-        }
-        
-        #map {
-            height: 100%;
-            width: 100%;
-        }
-        
-        .image-preview-container {
-            text-align: center;
-            margin-bottom: 30px;
-            position: relative;
-            min-height: 200px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-radius: 15px;
-            overflow: hidden;
-            background: #f8f9fa;
-            border: 1px dashed #dadce0;
-            padding: 20px;
-        }
-        
-        #imagePreview {
-            max-width: 100%;
-            max-height: 400px;
-            border-radius: 10px;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-            display: none;
-        }
-        
-        .preview-placeholder {
-            font-size: 5rem;
-            color: #dadce0;
-            margin: 20px 0;
-        }
-        
-        .no-gps {
-            background: #fff8e1;
-            border: 1px solid #ffd54f;
-            border-radius: 12px;
-            padding: 20px;
-            text-align: center;
-            color: var(--dark);
-            font-weight: 500;
-            margin: 20px 0;
-            display: none;
-        }
-        
-        .footer {
-            text-align: center;
-            padding: 20px;
-            background: var(--dark);
-            color: white;
-            font-size: 0.95rem;
-        }
-        
-        .tech-used {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            margin-top: 15px;
-            flex-wrap: wrap;
-        }
-        
-        .tech-item {
-            background: rgba(255, 255, 255, 0.15);
-            padding: 8px 20px;
-            border-radius: 25px;
-            font-weight: 500;
-            transition: all 0.3s ease;
-        }
-        
-        .tech-item:hover {
-            background: rgba(255, 255, 255, 0.25);
-            transform: translateY(-3px);
-        }
-        
-        .loading {
-            display: none;
-            text-align: center;
-            padding: 30px;
-        }
-        
-        .spinner {
-            border: 4px solid rgba(0, 0, 0, 0.1);
-            border-left-color: var(--primary);
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
-        }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-        
-        .performance-info {
-            text-align: center;
-            margin-top: 20px;
-            font-size: 0.9rem;
-            color: var(--gray);
-        }
-        
-        .speed-badge {
-            display: inline-block;
-            background: linear-gradient(135deg, var(--success), #2ecc71);
-            color: white;
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-weight: 600;
-            margin-top: 10px;
-            box-shadow: 0 3px 10px rgba(52, 168, 83, 0.3);
-        }
-        
-        @media (max-width: 768px) {
-            .info-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .upload-area {
-                padding: 30px 15px;
-            }
-            
-            h1 {
-                font-size: 1.8rem;
-            }
-            
-            body {
-                padding: 10px;
-            }
-            
-            .container {
-                border-radius: 15px;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كاشف الصور | استخراج بيانات الصور والموقع وتنظيفها</title>
+<meta name="description" content="أداة خفيفة تعمل على جهازك: تقرأ EXIF وGPS وXMP من الصور، تحلل الألوان والبصمات، وتنظف البيانات الحساسة بدون رفع أي ملف.">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2322d3ee'/%3E%3Ccircle cx='12' cy='12' r='4.5' fill='none' stroke='%230b1020' stroke-width='2.2'/%3E%3C/svg%3E">
+<style>
+:root{--r:14px;--font:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
+[data-theme=dark]{--bg:#0b1020;--bg2:#121a30;--card:#151f3a;--line:#25335a;--tx:#e8edfb;--mu:#93a1c7;--ac:#22d3ee;--ac2:#818cf8;--on:#06222b;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+[data-theme=light]{--bg:#f3f6fc;--bg2:#e9eef9;--card:#ffffff;--line:#d5deef;--tx:#14203d;--mu:#5a6a8f;--ac:#0891b2;--ac2:#4f46e5;--on:#ffffff;--ok:#059669;--warn:#b45309;--bad:#dc2626}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column;line-height:1.6;font-size:15px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 400px at 85% -10%,color-mix(in srgb,var(--ac) 18%,transparent),transparent),radial-gradient(700px 400px at 5% 0,color-mix(in srgb,var(--ac2) 16%,transparent),transparent)}
+svg.i{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{max-width:1200px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1rem}
+.logo b{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;color:var(--on)}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);padding:3px 10px;border-radius:99px}
+.ib{background:var(--card);border:1px solid var(--line);width:38px;height:38px;border-radius:10px;display:grid;place-items:center}
+.ib:hover{border-color:var(--ac)}
+main{flex:1;max-width:1200px;width:100%;margin:auto;padding:18px 16px 30px}
+.hero{text-align:center;padding:10px 0 4px}
+.hero h1{font-size:clamp(1.4rem,4vw,2.1rem);line-height:1.3}
+.hero p{color:var(--mu);margin-top:6px;max-width:680px;margin-inline:auto}
+#drop{margin-top:16px;border:2px dashed var(--line);background:var(--card);border-radius:var(--r);padding:26px 16px;text-align:center;transition:.15s;cursor:pointer}
+#drop.over,#drop:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 8%,var(--card))}
+#drop svg.i{width:38px;height:38px;color:var(--ac)}
+#drop strong{display:block;margin-top:6px;font-size:1.05rem}
+#drop small{color:var(--mu)}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 14px;font-size:.88rem}
+.btn:hover{border-color:var(--ac)}
+.btn.p{background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--on);border:0;font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#app{display:none;margin-top:18px;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+#app.on{display:grid}
+.side{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
+.side h3{font-size:.85rem;color:var(--mu);padding:2px 6px 8px;display:flex;justify-content:space-between;align-items:center}
+.it{display:flex;gap:10px;align-items:center;padding:7px;border-radius:10px;border:1px solid transparent;cursor:pointer;width:100%;background:none;text-align:start}
+.it:hover{background:var(--bg2)}
+.it.sel{background:var(--bg2);border-color:var(--ac)}
+.it img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--bg2);flex:none}
+.it div{min-width:0;flex:1}
+.it b{display:block;font-size:.83rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right}
+.it span{font-size:.72rem;color:var(--mu)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.top{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:16px;padding:14px}
+.prev{background:repeating-conic-gradient(var(--bg2) 0 25%,transparent 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;min-height:180px;max-height:300px;overflow:hidden}
+.prev img{max-width:100%;max-height:300px;display:block}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.k{background:var(--bg2);border-radius:10px;padding:8px 10px;min-width:0}
+.k small{display:block;color:var(--mu);font-size:.72rem}
+.k b{display:block;font-size:.88rem;overflow-wrap:anywhere}
+.k b.l{direction:ltr;text-align:right}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 10px;border-top:1px solid var(--line);scrollbar-width:thin}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:11px 12px;color:var(--mu);white-space:nowrap;display:flex;gap:6px;align-items:center;font-size:.9rem}
+.tab.on{color:var(--ac);border-color:var(--ac);font-weight:700}
+.body{padding:14px;min-height:200px}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+td,th{padding:7px 9px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--mu);font-weight:600;font-size:.76rem;position:sticky;top:0;background:var(--card)}
+td.v{direction:ltr;text-align:right;overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:.82rem}
+td.n{color:var(--mu);white-space:nowrap}
+.gh td{background:var(--bg2);font-weight:700;color:var(--ac)}
+.search{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 12px;margin-bottom:10px;font:inherit}
+.chip{display:inline-block;padding:1px 9px;border-radius:99px;font-size:.74rem;font-weight:700}
+.h{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.m{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.lo{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}
+.meter{height:12px;background:var(--bg2);border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.meter i{display:block;height:100%;border-radius:99px;transition:width .4s}
+.fl{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.fl p{font-size:.8rem;color:var(--mu)}
+.pal{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;width:96px;background:var(--bg2);text-align:center;padding:0}
+.sw i{display:block;height:54px}
+.sw span{display:block;font-size:.76rem;padding:4px;font-family:ui-monospace,monospace;direction:ltr}
+canvas{max-width:100%;background:var(--bg2);border-radius:10px;border:1px solid var(--line)}
+pre{background:var(--bg2);border-radius:10px;padding:10px;overflow:auto;direction:ltr;text-align:left;font-size:.78rem;max-height:300px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hex{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;white-space:pre;direction:ltr;text-align:left;overflow:auto;background:var(--bg2);border-radius:10px;padding:10px}
+.empty{color:var(--mu);text-align:center;padding:30px 10px}
+.map iframe{width:100%;height:320px;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:var(--bg2)}
+.big{font-size:1.05rem;font-weight:700;direction:ltr;text-align:right}
+h4{margin:14px 0 6px;font-size:.95rem}
+footer{border-top:1px solid var(--line);padding:16px;text-align:center;color:var(--mu);font-size:.85rem}
+footer a{color:var(--ac);font-weight:800;text-decoration:none;display:inline-flex;gap:5px;align-items:center}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--card);border:1px solid var(--ac);padding:8px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(max-width:820px){#app.on{grid-template-columns:1fr}.side{position:static;max-height:none;display:flex;gap:6px;overflow-x:auto;padding:8px}.side h3{display:none}.it{width:190px;flex:none}.top{grid-template-columns:1fr}.tag{display:none}}
+</style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1><i class="fas fa-camera"></i> موقع استخراج معلومات الصور والموقع الجغرافي</h1>
-            <p class="description">قم بتحميل صورة لاستخراج معلوماتها وموقعها الجغرافي في ثوانٍ معدودة</p>
-        </header>
-        
-        <div class="upload-section">
-            <div class="upload-area" id="uploadArea">
-                <div class="icon"><i class="fas fa-cloud-upload-alt"></i></div>
-                <p>انقر أو اسحب الصورة هنا</p>
-                <p class="file-types">يدعم الصور: JPEG, JPG, PNG</p>
-                <p class="max-size">الحد الأقصى لحجم الصورة: 5.3 ميجابايت</p>
-            </div>
-            
-            <div class="error-message" id="errorMessage">
-                <i class="fas fa-exclamation-circle"></i> حدث خطأ أثناء معالجة الصورة. الرجاء المحاولة مرة أخرى.
-            </div>
-            
-            <input type="file" id="fileInput" accept="image/jpeg, image/jpg, image/png">
-            <button class="btn" id="selectBtn"><i class="fas fa-image"></i> اختر صورة</button>
-            
-            <p style="color: #666; margin-top: 25px; font-size: 0.95rem;">
-                <i class="fas fa-info-circle"></i> ملاحظة: ليس كل الصور تحتوي على معلومات المواقع الجغرافي (GPS). سيتم عرض الموقع فقط إذا كانت هذه المعلومات موجودة في بيانات الصورة.
-            </p>
-            
-            <div class="performance-info">
-                <p>معالجة فائقة السرعة لأي صورة في أقل من ثانية</p>
-                <div class="speed-badge">
-                    <i class="fas fa-bolt"></i> أسرع 5 مرات من المواقع الأخرى
-                </div>
-            </div>
-        </div>
-        
-        <div class="loading" id="loading">
-            <div class="spinner"></div>
-            <p>جاري معالجة الصورة واستخراج البيانات...</p>
-            <p style="color: #666; margin-top: 10px;">هذه العملية تستغرق عادة أقل من ثانية</p>
-        </div>
-        
-        <div class="info-section" id="infoSection">
-            <h2 class="section-title"><i class="fas fa-info-circle"></i> معلومات الصورة</h2>
-            
-            <div class="image-preview-container">
-                <div class="preview-placeholder" id="previewPlaceholder">
-                    <i class="fas fa-image"></i>
-                </div>
-                <img id="imagePreview" alt="معاينة الصورة">
-            </div>
-            
-            <div class="info-grid">
-                <div class="info-card">
-                    <h3><i class="fas fa-file-alt"></i> معلومات عامة</h3>
-                    <div class="info-item">
-                        <span class="info-label">نوع الملف:</span>
-                        <span class="info-value" id="fileType">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">حجم الصورة:</span>
-                        <span class="info-value" id="fileSize">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">الأبعاد:</span>
-                        <span class="info-value" id="imageDimensions">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">تاريخ الالتقاط:</span>
-                        <span class="info-value" id="captureDate">-</span>
-                    </div>
-                </div>
-                
-                <div class="info-card">
-                    <h3><i class="fas fa-camera"></i> معلومات الكاميرا</h3>
-                    <div class="info-item">
-                        <span class="info-label">الشركة المصنعة:</span>
-                        <span class="info-value" id="cameraMake">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">الموديل:</span>
-                        <span class="info-value" id="cameraModel">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">فتحة العدسة:</span>
-                        <span class="info-value" id="aperture">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">سرعة الغالق:</span>
-                        <span class="info-value" id="shutterSpeed">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">البعد البؤري:</span>
-                        <span class="info-value" id="focalLength">-</span>
-                    </div>
-                </div>
-                
-                <div class="info-card">
-                    <h3><i class="fas fa-map-marker-alt"></i> معلومات الموقع الجغرافي</h3>
-                    <div class="info-item">
-                        <span class="info-label">خط العرض:</span>
-                        <span class="info-value" id="latitude">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">خط الطول:</span>
-                        <span class="info-value" id="longitude">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">الإتجاه:</span>
-                        <span class="info-value" id="direction">-</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">الارتفاع:</span>
-                        <span class="info-value" id="altitude">-</span>
-                    </div>
-                </div>
-            </div>
-            
-            <h2 class="section-title"><i class="fas fa-map"></i> الموقع الجغرافي على الخريطة</h2>
-            <div id="gpsMessage" class="no-gps">
-                <i class="fas fa-map-marker-slash"></i> هذه الصورة لا تحتوي على بيانات الموقع الجغرافي (GPS).
-            </div>
-            <div class="map-container">
-                <div id="map"></div>
-            </div>
-        </div>
-        
-        <div class="footer">
-            <div>موقع استخراج معلومات الصور والموقع الجغرافي</div>
-            <div class="tech-used">
-                <span class="tech-item">EXIF.js</span>
-                <span class="tech-item">Leaflet.js</span>
-                <span class="tech-item">HTML5</span>
-                <span class="tech-item">CSS3</span>
-                <span class="tech-item">JavaScript</span>
-            </div>
-        </div>
-    </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="s-cam" viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="s-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+<symbol id="s-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="s-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+<symbol id="s-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="s-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="s-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+<symbol id="s-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="s-pal" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.5-1.300.3-2.300 1.700-2.300H17a4 4 0 0 0 4-4c0-5-4-9.500-9-9.500z"/><path d="M7.500 12h.01M10 8h.01M15 8h.01"/></symbol>
+<symbol id="s-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="s-dl" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+<symbol id="s-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+<symbol id="s-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="s-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+<symbol id="s-broom" viewBox="0 0 24 24"><path d="M19 3l-7 7M9 9l6 6-3 3c-2 2-6 3-9 3 0-3 1-7 3-9z"/></symbol>
+<symbol id="s-crown" viewBox="0 0 24 24"><path d="M3 8l4.500 4L12 5l4.500 7L21 8l-2 11H5z"/></symbol>
+<symbol id="s-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+</defs>
+</svg>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const uploadArea = document.getElementById('uploadArea');
-            const fileInput = document.getElementById('fileInput');
-            const selectBtn = document.getElementById('selectBtn');
-            const errorMessage = document.getElementById('errorMessage');
-            const infoSection = document.getElementById('infoSection');
-            const imagePreview = document.getElementById('imagePreview');
-            const previewPlaceholder = document.getElementById('previewPlaceholder');
-            const gpsMessage = document.getElementById('gpsMessage');
-            const mapContainer = document.querySelector('.map-container');
-            const loading = document.getElementById('loading');
-            
-            let map = null;
-            let marker = null;
-            let startTime = 0;
-            
-            // اختيار الصورة عبر الزر
-            selectBtn.addEventListener('click', () => {
-                fileInput.click();
-            });
-            
-            // اختيار الصورة عبر منطقة السحب والإفلات
-            uploadArea.addEventListener('click', () => {
-                fileInput.click();
-            });
-            
-            // دعم السحب والإفلات
-            uploadArea.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                uploadArea.classList.add('active');
-            });
-            
-            uploadArea.addEventListener('dragleave', () => {
-                uploadArea.classList.remove('active');
-            });
-            
-            uploadArea.addEventListener('drop', (e) => {
-                e.preventDefault();
-                uploadArea.classList.remove('active');
-                
-                if (e.dataTransfer.files.length) {
-                    const file = e.dataTransfer.files[0];
-                    if (validateFile(file)) {
-                        processImage(file);
-                    }
-                }
-            });
-            
-            // تغيير الملف
-            fileInput.addEventListener('change', (e) => {
-                if (e.target.files.length) {
-                    const file = e.target.files[0];
-                    if (validateFile(file)) {
-                        processImage(file);
-                    }
-                }
-            });
-            
-            // التحقق من صحة الملف
-            function validateFile(file) {
-                const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
-                const maxSize = 5.3 * 1024 * 1024; // 5.3 MB
-                
-                if (!validTypes.includes(file.type)) {
-                    showError('نوع الملف غير مدعوم. الرجاء تحميل صورة بصيغة JPEG أو PNG.');
-                    return false;
-                }
-                
-                if (file.size > maxSize) {
-                    showError('حجم الصورة كبير جداً. الحد الأقصى المسموح به هو 5.3 ميجابايت.');
-                    return false;
-                }
-                
-                hideError();
-                return true;
-            }
-            
-            // معالجة الصورة بسرعة
-            function processImage(file) {
-                startTime = performance.now();
-                
-                // إظهار رسالة التحميل
-                loading.style.display = 'block';
-                infoSection.style.display = 'none';
-                
-                // إخفاء العنصر النائب وإظهار الصورة
-                previewPlaceholder.style.display = 'none';
-                imagePreview.style.display = 'block';
-                
-                // إنشاء URL لمعاينة الصورة بسرعة
-                const objectUrl = URL.createObjectURL(file);
-                imagePreview.src = objectUrl;
-                
-                // استخراج بيانات EXIF بشكل منفصل
-                extractExifData(file);
-            }
-            
-            // استخراج بيانات EXIF بشكل منفصل عن معاينة الصورة
-            function extractExifData(file) {
-                const reader = new FileReader();
-                
-                reader.onload = function(e) {
-                    try {
-                        // استخراج بيانات EXIF بدون تحميل الصورة كاملة
-                        EXIF.getData(file, function() {
-                            const exifData = EXIF.getAllTags(this);
-                            
-                            // حساب وقت المعالجة
-                            const endTime = performance.now();
-                            const processingTime = (endTime - startTime).toFixed(0);
-                            
-                            // عرض بيانات EXIF
-                            displayExifData(exifData, file);
-                            
-                            // إخفاء التحميل وإظهار المعلومات
-                            loading.style.display = 'none';
-                            infoSection.style.display = 'block';
-                            
-                            // التمرير إلى قسم المعلومات
-                            setTimeout(() => {
-                                infoSection.scrollIntoView({ behavior: 'smooth' });
-                            }, 300);
-                            
-                            // إظهار وقت المعالجة
-                            console.log(`تم معالجة الصورة في ${processingTime} مللي ثانية`);
-                        });
-                    } catch (error) {
-                        console.error('Error reading EXIF data:', error);
-                        showError('حدث خطأ أثناء قراءة بيانات الصورة. الرجاء المحاولة بصورة أخرى.');
-                        loading.style.display = 'none';
-                    }
-                };
-                
-                reader.onerror = function() {
-                    showError('حدث خطأ أثناء قراءة الملف. الرجاء المحاولة مرة أخرى.');
-                    loading.style.display = 'none';
-                };
-                
-                // قراءة جزء من الملف فقط لتحسين الأداء
-                // (بيانات EXIF موجودة عادة في بداية الملف)
-                const blob = file.slice(0, Math.min(file.size, 65536)); // أول 64KB
-                reader.readAsArrayBuffer(blob);
-            }
-            
-            // عرض بيانات EXIF
-            function displayExifData(exifData, file) {
-                // معلومات الملف
-                document.getElementById('fileType').textContent = file.type.split('/')[1].toUpperCase();
-                document.getElementById('fileSize').textContent = formatFileSize(file.size);
-                
-                // معلومات الصورة
-                if (exifData.PixelXDimension && exifData.PixelYDimension) {
-                    document.getElementById('imageDimensions').textContent = 
-                        `${exifData.PixelXDimension} × ${exifData.PixelYDimension} بكسل`;
-                } else if (imagePreview.naturalWidth && imagePreview.naturalHeight) {
-                    document.getElementById('imageDimensions').textContent = 
-                        `${imagePreview.naturalWidth} × ${imagePreview.naturalHeight} بكسل`;
-                } else {
-                    document.getElementById('imageDimensions').textContent = 'غير متوفر';
-                }
-                
-                // تاريخ الالتقاط
-                if (exifData.DateTimeOriginal) {
-                    document.getElementById('captureDate').textContent = formatExifDate(exifData.DateTimeOriginal);
-                } else {
-                    document.getElementById('captureDate').textContent = 'غير متوفر';
-                }
-                
-                // معلومات الكاميرا
-                document.getElementById('cameraMake').textContent = exifData.Make || 'غير متوفر';
-                document.getElementById('cameraModel').textContent = exifData.Model || 'غير متوفر';
-                
-                if (exifData.FNumber) {
-                    document.getElementById('aperture').textContent = `f/${exifData.FNumber}`;
-                } else {
-                    document.getElementById('aperture').textContent = 'غير متوفر';
-                }
-                
-                if (exifData.ExposureTime) {
-                    document.getElementById('shutterSpeed').textContent = exifData.ExposureTime + ' ثانية';
-                } else {
-                    document.getElementById('shutterSpeed').textContent = 'غير متوفر';
-                }
-                
-                if (exifData.FocalLength) {
-                    document.getElementById('focalLength').textContent = exifData.FocalLength + ' مم';
-                } else {
-                    document.getElementById('focalLength').textContent = 'غير متوفر';
-                }
-                
-                // معلومات الموقع الجغرافي
-                const gpsData = extractGPSData(exifData);
-                
-                if (gpsData) {
-                    document.getElementById('latitude').textContent = gpsData.latitude;
-                    document.getElementById('longitude').textContent = gpsData.longitude;
-                    
-                    if (exifData.GPSImgDirection) {
-                        document.getElementById('direction').textContent = exifData.GPSImgDirection + '°';
-                    } else {
-                        document.getElementById('direction').textContent = 'غير متوفر';
-                    }
-                    
-                    if (exifData.GPSAltitude) {
-                        document.getElementById('altitude').textContent = exifData.GPSAltitude.toFixed(2) + ' متر';
-                    } else {
-                        document.getElementById('altitude').textContent = 'غير متوفر';
-                    }
-                    
-                    // عرض الخريطة
-                    gpsMessage.style.display = 'none';
-                    mapContainer.style.display = 'block';
-                    initMap(gpsData.lat, gpsData.lng);
-                } else {
-                    // إخفاء الخريطة إذا لم توجد بيانات موقع
-                    gpsMessage.style.display = 'block';
-                    mapContainer.style.display = 'none';
-                    
-                    // تعيين القيم الافتراضية
-                    document.getElementById('latitude').textContent = 'غير متوفر';
-                    document.getElementById('longitude').textContent = 'غير متوفر';
-                    document.getElementById('direction').textContent = 'غير متوفر';
-                    document.getElementById('altitude').textContent = 'غير متوفر';
-                }
-            }
-            
-            // استخراج بيانات GPS
-            function extractGPSData(exifData) {
-                if (!exifData.GPSLatitude || !exifData.GPSLongitude || 
-                    !exifData.GPSLatitudeRef || !exifData.GPSLongitudeRef) {
-                    return null;
-                }
-                
-                const lat = convertDMSToDD(
-                    exifData.GPSLatitude[0],
-                    exifData.GPSLatitude[1],
-                    exifData.GPSLatitude[2],
-                    exifData.GPSLatitudeRef
-                );
-                
-                const lng = convertDMSToDD(
-                    exifData.GPSLongitude[0],
-                    exifData.GPSLongitude[1],
-                    exifData.GPSLongitude[2],
-                    exifData.GPSLongitudeRef
-                );
-                
-                return {
-                    lat: lat,
-                    lng: lng,
-                    latitude: lat.toFixed(6) + '° ' + exifData.GPSLatitudeRef,
-                    longitude: lng.toFixed(6) + '° ' + exifData.GPSLongitudeRef
-                };
-            }
-            
-            // تحويل DMS إلى درجات عشرية
-            function convertDMSToDD(degrees, minutes, seconds, direction) {
-                let dd = degrees + minutes / 60 + seconds / 3600;
-                if (direction === 'S' || direction === 'W') {
-                    dd = dd * -1;
-                }
-                return dd;
-            }
-            
-            // تهيئة الخريطة
-            function initMap(lat, lng) {
-                if (map) {
-                    map.remove();
-                }
-                
-                map = L.map('map').setView([lat, lng], 15);
-                
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                    maxZoom: 18
-                }).addTo(map);
-                
-                if (marker) {
-                    map.removeLayer(marker);
-                }
-                
-                marker = L.marker([lat, lng]).addTo(map)
-                    .bindPopup('موقع التقاط الصورة')
-                    .openPopup();
-                    
-                // إضافة دائرة للموقع
-                L.circle([lat, lng], {
-                    color: '#1a73e8',
-                    fillColor: '#1a73e8',
-                    fillOpacity: 0.2,
-                    radius: 200
-                }).addTo(map);
-            }
-            
-            // تنسيق حجم الملف
-            function formatFileSize(bytes) {
-                if (bytes < 1024) return bytes + ' بايت';
-                else if (bytes < 1048576) return (bytes / 1024).toFixed(2) + ' كيلوبايت';
-                else return (bytes / 1048576).toFixed(2) + ' ميجابايت';
-            }
-            
-            // تنسيق تاريخ EXIF
-            function formatExifDate(dateString) {
-                // تنسيق التاريخ: "YYYY:MM:DD HH:MM:SS"
-                const [datePart, timePart] = dateString.split(' ');
-                const [year, month, day] = datePart.split(':');
-                return `${day}/${month}/${year} ${timePart}`;
-            }
-            
-            // عرض رسالة الخطأ
-            function showError(message) {
-                errorMessage.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
-                errorMessage.style.display = 'block';
-                setTimeout(hideError, 5000);
-            }
-            
-            // إخفاء رسالة الخطأ
-            function hideError() {
-                errorMessage.style.display = 'none';
-            }
-        });
-    </script>
-<style id="alambrator-footer-fix">body{flex-direction:column !important}</style>
-<!-- alambrator-footer --><div style="text-align:center;padding:14px 10px;margin:0;font:12px/1.4 system-ui,Segoe UI,Arial,sans-serif;color:#9ca3af;background:transparent;clear:both"><a href="https://alambrator100k.github.io/" style="color:#ef4444;text-decoration:none;letter-spacing:2px;font-weight:700" target="_self" rel="noopener">&#128081; ALAMBRATOR</a></div>
+<header><div class="bar">
+<div class="logo"><b><svg class="i"><use href="#s-cam"/></svg></b><span>كاشف الصور</span></div>
+<span class="pill tag"><svg class="i"><use href="#s-shield"/></svg>كل شيء على جهازك، لا رفع لأي ملف</span>
+<div class="sp"></div>
+<button class="ib" id="theme" title="تبديل الثيم" aria-label="تبديل الثيم"><svg class="i"><use href="#s-sun"/></svg></button>
+</div></header>
+
+<main>
+<section class="hero">
+<h1>اعرف كل شيء عن صورتك قبل ما تشاركها</h1>
+<p>موقع التصوير، الكاميرا، الإعدادات، الألوان، البصمات، ودرجة الخطورة على خصوصيتك. وتقدر تنظف الصورة من البيانات الحساسة بضغطة.</p>
+</section>
+
+<div id="drop" tabindex="0" role="button" aria-label="اختر صورًا">
+<svg class="i"><use href="#s-up"/></svg>
+<strong>اسحب الصور هنا أو اضغط للاختيار</strong>
+<small>JPEG وPNG وWebP وGIF وBMP، عدة صور مرة واحدة، أو الصق صورة بـ Ctrl+V</small>
+<input type="file" id="file" accept="image/*,.heic,.heif" multiple hidden>
+</div>
+
+<div id="app">
+<aside class="side"><h3><span id="cnt">0 صور</span><button class="btn" id="clr" style="padding:3px 9px;font-size:.75rem"><svg class="i"><use href="#s-trash"/></svg>مسح</button></h3><div id="list" style="display:contents"></div></aside>
+<section class="panel" id="det"></section>
+</div>
+</main>
+
+<footer>صُنع بواسطة <a href="https://github.com/Alambrator100k" target="_blank" rel="noopener"><svg class="i"><use href="#s-crown"/></svg>ALAMBRATOR</a><div style="margin-top:4px;font-size:.78rem">أداة تعليمية. تحليل الصور يتم بالكامل داخل متصفحك.</div></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var ic=function(n,c){return '<svg class="i"'+(c?' style="color:'+c+'"':'')+'><use href="#s-'+n+'"/></svg>'};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var toastT;function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},1800)}
+function fmtSize(n){if(n<1024)return n+' بايت';if(n<1048576)return (n/1024).toFixed(1)+' ك.ب';return (n/1048576).toFixed(2)+' م.ب'}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('تم النسخ')},function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('تم النسخ')}catch(e){toast('تعذر النسخ')}a.remove()})}
+function save(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* theme */
+var th=localStorage.getItem('ci-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+function setTheme(t){th=t;document.documentElement.dataset.theme=t;localStorage.setItem('ci-theme',t);$('#theme').innerHTML=ic(t==='dark'?'sun':'moon');$('meta[name=theme-color]').content=t==='dark'?'#0b1020':'#f3f6fc'}
+setTheme(th);$('#theme').onclick=function(){setTheme(th==='dark'?'light':'dark')};
+
+/* ---------- tag tables ---------- */
+var T0={0x10E:'ImageDescription',0x10F:'Make',0x110:'Model',0x112:'Orientation',0x11A:'XResolution',0x11B:'YResolution',0x128:'ResolutionUnit',0x131:'Software',0x132:'DateTime',0x13B:'Artist',0x13C:'HostComputer',0x213:'YCbCrPositioning',0x8298:'Copyright'};
+var TE={0x829A:'ExposureTime',0x829D:'FNumber',0x8822:'ExposureProgram',0x8827:'ISO',0x9000:'ExifVersion',0x9003:'DateTimeOriginal',0x9004:'DateTimeDigitized',0x9010:'OffsetTime',0x9011:'OffsetTimeOriginal',0x9201:'ShutterSpeedValue',0x9202:'ApertureValue',0x9203:'BrightnessValue',0x9204:'ExposureBias',0x9205:'MaxAperture',0x9207:'MeteringMode',0x9208:'LightSource',0x9209:'Flash',0x920A:'FocalLength',0x927C:'MakerNote',0x9286:'UserComment',0xA001:'ColorSpace',0xA002:'PixelXDimension',0xA003:'PixelYDimension',0xA217:'SensingMethod',0xA300:'FileSource',0xA301:'SceneType',0xA401:'CustomRendered',0xA402:'ExposureMode',0xA403:'WhiteBalance',0xA404:'DigitalZoomRatio',0xA405:'FocalLengthIn35mm',0xA406:'SceneCaptureType',0xA408:'Contrast',0xA409:'Saturation',0xA40A:'Sharpness',0xA420:'ImageUniqueID',0xA430:'CameraOwnerName',0xA431:'BodySerialNumber',0xA432:'LensSpecification',0xA433:'LensMake',0xA434:'LensModel',0xA435:'LensSerialNumber'};
+var TG={0:'GPSVersionID',1:'GPSLatitudeRef',2:'GPSLatitude',3:'GPSLongitudeRef',4:'GPSLongitude',5:'GPSAltitudeRef',6:'GPSAltitude',7:'GPSTimeStamp',0x0B:'GPSDOP',0x0C:'GPSSpeedRef',0x0D:'GPSSpeed',0x10:'GPSImgDirectionRef',0x11:'GPSImgDirection',0x12:'GPSMapDatum',0x1B:'GPSProcessingMethod',0x1D:'GPSDateStamp'};
+var LBL={Make:'الشركة المصنعة',Model:'الموديل',Software:'البرنامج',DateTime:'تاريخ التعديل',DateTimeOriginal:'تاريخ الالتقاط',DateTimeDigitized:'تاريخ الرقمنة',ExposureTime:'سرعة الغالق',FNumber:'فتحة العدسة',ISO:'حساسية ISO',FocalLength:'البعد البؤري',FocalLengthIn35mm:'ما يعادل 35مم',Flash:'الفلاش',LensModel:'العدسة',Orientation:'الاتجاه',WhiteBalance:'توازن الأبيض',MeteringMode:'نمط القياس',ExposureProgram:'برنامج التعريض',ExposureBias:'تعويض التعريض',Artist:'المصور',Copyright:'حقوق النشر',CameraOwnerName:'اسم المالك',BodySerialNumber:'الرقم التسلسلي',LensSerialNumber:'تسلسلي العدسة',ImageDescription:'الوصف',HostComputer:'الجهاز المضيف'};
+var ORI=['','عادي','انعكاس أفقي','تدوير 180°','انعكاس رأسي','انعكاس وتدوير 90°','تدوير 90° مع عقارب الساعة','انعكاس وتدوير 270°','تدوير 90° عكس عقارب الساعة'];
+var EP=['غير معرّف','يدوي','عادي','أولوية الفتحة','أولوية الغالق','إبداعي','حركة','بورتريه','منظر'];
+var MM=['غير معروف','متوسط','مركزي موزون','نقطة','متعدد النقاط','نمط','جزئي'];
+var TS={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+
+/* ---------- binary helpers ---------- */
+function str(dv,o,n){var s='';for(var i=0;i<n&&o+i<dv.byteLength;i++)s+=String.fromCharCode(dv.getUint8(o+i));return s}
+function utf8(u8){try{return new TextDecoder('utf-8').decode(u8)}catch(e){return ''}}
+function r2(n){return Math.round(n*100)/100}
+
+/* ---------- EXIF / TIFF ---------- */
+function readVal(dv,base,eo,type,count,le){
+  var sz=(TS[type]||1)*count,off=sz<=4?eo+8:base+dv.getUint32(eo+8,le);
+  if(off<0||off+sz>dv.byteLength||count>4096&&type!==7&&type!==2)return null;
+  if(type===2){var u=new Uint8Array(dv.buffer,dv.byteOffset+off,count);var e=u.indexOf(0);return utf8(e>=0?u.subarray(0,e):u).trim()}
+  if(type===7||type===1||type===6){var a=[];for(var i=0;i<count;i++)a.push(type===6?dv.getInt8(off+i):dv.getUint8(off+i));return a}
+  var out=[];
+  for(var j=0;j<count;j++){var p=off+j*TS[type],v;
+    switch(type){case 3:v=dv.getUint16(p,le);break;case 4:v=dv.getUint32(p,le);break;case 8:v=dv.getInt16(p,le);break;case 9:v=dv.getInt32(p,le);break;case 11:v=dv.getFloat32(p,le);break;case 12:v=dv.getFloat64(p,le);break;
+      case 5:{var d=dv.getUint32(p+4,le);v=d?dv.getUint32(p,le)/d:0;break}
+      case 10:{var d2=dv.getInt32(p+4,le);v=d2?dv.getInt32(p,le)/d2:0;break}
+      default:v=0}
+    out.push(v)}
+  return out
+}
+function readIFD(dv,base,off,le,map,group,out,sub,depth){
+  if(off<0||off+2>dv.byteLength||depth>3)return 0;
+  var n=dv.getUint16(base+off,le),next=0;
+  off=base+off;if(off+2+n*12>dv.byteLength)n=Math.max(0,Math.floor((dv.byteLength-off-2)/12));
+  for(var i=0;i<n;i++){
+    var eo=off+2+i*12,tag=dv.getUint16(eo,le),type=dv.getUint16(eo+2,le),cnt=dv.getUint32(eo+4,le);
+    if(!TS[type])continue;
+    var v;try{v=readVal(dv,base,eo,type,cnt,le)}catch(e){v=null}
+    if(v===null)continue;
+    if(sub&&sub[tag]){try{readIFD(dv,base,v[0],le,sub[tag].map,sub[tag].g,out,sub[tag].sub,depth+1)}catch(e){}continue}
+    out.push({g:group,id:tag,name:map[tag]||('Tag 0x'+tag.toString(16).toUpperCase()),raw:v,type:type});
+  }
+  if(off+2+n*12+4<=dv.byteLength)next=dv.getUint32(off+2+n*12,le);
+  return next
+}
+function parseTIFF(u8){
+  var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);if(dv.byteLength<8)return null;
+  var bo=dv.getUint16(0);var le=bo===0x4949;if(!le&&bo!==0x4D4D)return null;if(dv.getUint16(2,le)!==42)return null;
+  var tags=[];
+  var sub={0x8769:{map:TE,g:'Exif',sub:{0xA005:{map:{},g:'Interop'}}},0x8825:{map:TG,g:'GPS'}};
+  var next=readIFD(dv,0,dv.getUint32(4,le),le,T0,'Image',tags,sub,0);
+  var thumb=null;
+  if(next&&next<dv.byteLength){var t1=[];readIFD(dv,0,next,le,{0x201:'o',0x202:'l'},'Thumb',t1,null,0);
+    var o=t1.filter(function(t){return t.id===0x201})[0],l=t1.filter(function(t){return t.id===0x202})[0];
+    if(o&&l&&o.raw[0]+l.raw[0]<=dv.byteLength)thumb=u8.slice(o.raw[0],o.raw[0]+l.raw[0])}
+  return {tags:tags,thumb:thumb}
+}
+function one(r){return Array.isArray(r)?r[0]:r}
+function fmtTag(t){
+  var v=t.raw,n=t.name,x=one(v);
+  if(typeof v==='string')return v||'(فارغ)';
+  switch(n){
+    case 'ExposureTime':return x>0&&x<1?'1/'+Math.round(1/x)+' ث':r2(x)+' ث';
+    case 'FNumber':case 'ApertureValue':case 'MaxAperture':return n==='FNumber'?'f/'+r2(x):'f/'+r2(Math.pow(Math.SQRT2,x));
+    case 'FocalLength':case 'FocalLengthIn35mm':return r2(x)+' مم';
+    case 'ExposureBias':return (x>0?'+':'')+r2(x)+' EV';
+    case 'Orientation':return (ORI[x]||x)+' ('+x+')';
+    case 'ExposureProgram':return EP[x]||x;
+    case 'MeteringMode':return MM[x]||x;
+    case 'WhiteBalance':return x===0?'تلقائي':'يدوي';
+    case 'Flash':return (x&1)?'أُطلق':'لم يُطلق';
+    case 'ColorSpace':return x===1?'sRGB':x===65535?'غير معايَر':x;
+    case 'ExifVersion':case 'GPSVersionID':return v.map(function(b){return n==='ExifVersion'?String.fromCharCode(b):b}).join(n==='ExifVersion'?'':'.');
+    case 'GPSLatitude':case 'GPSLongitude':return dms(v);
+    case 'GPSTimeStamp':return v.map(function(b){return String(Math.floor(b)).padStart(2,'0')}).join(':')+' UTC';
+    case 'GPSAltitude':return r2(x)+' م';
+    case 'GPSSpeed':return r2(x);
+    case 'UserComment':return utf8(new Uint8Array(v.slice(8))).replace(/\0/g,'').trim()||'(فارغ)';
+    case 'MakerNote':return 'بيانات خاصة بالشركة، '+v.length+' بايت';
+    case 'LensSpecification':return v.map(r2).join(' / ');
+  }
+  if(t.type===7&&Array.isArray(v))return v.length>24?v.slice(0,24).join(' ')+' ... ('+v.length+' بايت)':v.join(' ');
+  if(Array.isArray(v)){var a=v.slice(0,8).map(function(q){return typeof q==='number'&&q%1?r2(q):q});return a.join(', ')+(v.length>8?' ...':'')}
+  return String(v)
+}
+function dms(a){if(!Array.isArray(a)||a.length<3)return String(a);return Math.floor(a[0])+'° '+Math.floor(a[1])+"' "+r2(a[2])+'"'}
+function dec(a){return a[0]+a[1]/60+a[2]/3600}
+function gpsFrom(tags){
+  var g={};tags.filter(function(t){return t.g==='GPS'}).forEach(function(t){g[t.name]=t.raw});
+  if(!g.GPSLatitude||!g.GPSLongitude||g.GPSLatitude.length<3)return null;
+  var lat=dec(g.GPSLatitude),lon=dec(g.GPSLongitude);
+  if(String(g.GPSLatitudeRef).toUpperCase()==='S')lat=-lat;
+  if(String(g.GPSLongitudeRef).toUpperCase()==='W')lon=-lon;
+  if(!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180||(lat===0&&lon===0))return null;
+  var alt=g.GPSAltitude?one(g.GPSAltitude)*(one(g.GPSAltitudeRef)===1?-1:1):null;
+  return {lat:lat,lon:lon,alt:alt,dir:g.GPSImgDirection?one(g.GPSImgDirection):null,speed:g.GPSSpeed?one(g.GPSSpeed):null,date:g.GPSDateStamp||null,
+    latDms:dms(g.GPSLatitude)+' '+(g.GPSLatitudeRef||''),lonDms:dms(g.GPSLongitude)+' '+(g.GPSLongitudeRef||'')}
+}
+
+/* ---------- format parsers ---------- */
+function xmpInfo(s){
+  var o=[];function pick(re,label){var m=s.match(re);if(m)o.push([label,m[1].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()])}
+  pick(/<xmp:CreatorTool>([^<]+)</,'أداة الإنشاء');pick(/<dc:creator>([\s\S]*?)<\/dc:creator>/,'المنشئ');pick(/<xmp:CreateDate>([^<]+)</,'تاريخ الإنشاء');pick(/<xmp:ModifyDate>([^<]+)</,'تاريخ التعديل');
+  pick(/<dc:title>([\s\S]*?)<\/dc:title>/,'العنوان');pick(/<dc:description>([\s\S]*?)<\/dc:description>/,'الوصف');pick(/<dc:rights>([\s\S]*?)<\/dc:rights>/,'الحقوق');pick(/<photoshop:City>([^<]+)</,'المدينة');pick(/<photoshop:Country>([^<]+)</,'الدولة');
+  pick(/<xmpMM:History>([\s\S]*?)<\/xmpMM:History>/,'سجل التعديلات');
+  return o
+}
+function parseJPEG(u8){
+  var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),m={format:'JPEG',tags:[],segments:[],extras:[],xmp:null,thumb:null,w:0,h:0};
+  var p=2,names={0xE0:'APP0 JFIF',0xE1:'APP1',0xE2:'APP2',0xED:'APP13',0xEE:'APP14',0xFE:'COM',0xC0:'SOF0 أساسي',0xC1:'SOF1',0xC2:'SOF2 تدريجي',0xC4:'DHT',0xDB:'DQT',0xDA:'SOS',0xDD:'DRI'};
+  while(p+4<=dv.byteLength){
+    if(dv.getUint8(p)!==0xFF){p++;continue}
+    var mk=dv.getUint8(p+1);if(mk===0xFF){p++;continue}
+    if(mk===0xD8||mk===0x01||(mk>=0xD0&&mk<=0xD7)){p+=2;continue}
+    if(mk===0xD9)break;
+    var len=dv.getUint16(p+2),d=p+4,end=p+2+len;
+    var nm=names[mk]||('0x'+mk.toString(16).toUpperCase());m.segments.push({m:mk,n:nm,off:p,len:len+2});
+    if(mk>=0xC0&&mk<=0xCF&&mk!==0xC4&&mk!==0xC8&&mk!==0xCC){m.h=dv.getUint16(d+1);m.w=dv.getUint16(d+3);m.extras.push(['دقة العينة',dv.getUint8(d)+' بت']);m.extras.push(['المكونات',dv.getUint8(d+5)]);m.extras.push(['نوع الترميز',mk===0xC2?'تدريجي (Progressive)':'أساسي (Baseline)'])}
+    else if(mk===0xE0&&str(dv,d,4)==='JFIF'){var u=dv.getUint8(d+7),dx=dv.getUint16(d+8),dy=dv.getUint16(d+10);m.extras.push(['JFIF','الإصدار '+dv.getUint8(d+5)+'.'+String(dv.getUint8(d+6)).padStart(2,'0')]);if(u)m.extras.push(['الكثافة',dx+' × '+dy+(u===1?' نقطة/بوصة':' نقطة/سم')])}
+    else if(mk===0xE1){var h=str(dv,d,6);
+      if(h==='Exif\0\0'){try{var t=parseTIFF(u8.subarray(d+6,end));if(t){m.tags=m.tags.concat(t.tags);m.thumb=t.thumb}}catch(e){}}
+      else if(str(dv,d,28).indexOf('http://ns.adobe.com/xap/1.0/')===0){var xs=utf8(u8.subarray(d+29,end));m.xmp=xs}}
+    else if(mk===0xE2&&str(dv,d,11)==='ICC_PROFILE'){var q=d+14;if(str(dv,q+36,4)==='acsp')m.extras.push(['ملف الألوان ICC',str(dv,q+16,4).trim()+' / '+(str(dv,q+12,4).trim())+' ('+len+' بايت)'])}
+    else if(mk===0xED&&str(dv,d,9)==='Photoshop')m.extras.push(['IPTC/Photoshop','موجود ('+len+' بايت)']);
+    else if(mk===0xFE){m.extras.push(['تعليق',utf8(u8.subarray(d,end)).trim()])}
+    else if(mk===0xEE&&str(dv,d,5)==='Adobe')m.extras.push(['Adobe','موجود']);
+    if(mk===0xDA)break;
+    p=end;
+  }
+  return m
+}
+function parsePNG(u8){
+  var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),m={format:'PNG',tags:[],segments:[],extras:[],xmp:null,thumb:null,w:0,h:0};
+  var ct=['تدرج رمادي',,'RGB','ملوّن بلوحة','رمادي + شفافية',,'RGBA'],p=8;
+  while(p+12<=dv.byteLength){
+    var len=dv.getUint32(p),ty=str(dv,p+4,4),d=p+8;m.segments.push({n:ty,off:p,len:len+12});
+    if(ty==='IHDR'){m.w=dv.getUint32(d);m.h=dv.getUint32(d+4);m.extras.push(['عمق اللون',dv.getUint8(d+8)+' بت']);m.extras.push(['نوع اللون',ct[dv.getUint8(d+9)]||dv.getUint8(d+9)]);if(dv.getUint8(d+12))m.extras.push(['التشابك','Adam7'])}
+    else if(ty==='pHYs'){var x=dv.getUint32(d),y=dv.getUint32(d+4);if(dv.getUint8(d+8)===1)m.extras.push(['الكثافة',Math.round(x*0.0254)+' × '+Math.round(y*0.0254)+' نقطة/بوصة'])}
+    else if(ty==='tEXt'){var u=u8.subarray(d,d+len),z=u.indexOf(0);m.extras.push(['نص: '+utf8(u.subarray(0,z)),utf8(u.subarray(z+1)).slice(0,300)])}
+    else if(ty==='iTXt'){var u2=u8.subarray(d,d+len),z2=u2.indexOf(0),k=utf8(u2.subarray(0,z2));var comp=u2[z2+1];var q=z2+3;for(var c=0;c<2;c++){q=u2.indexOf(0,q)+1}
+      var tx=comp?'(مضغوط)':utf8(u2.subarray(q));if(k==='XML:com.adobe.xmp')m.xmp=tx;else m.extras.push(['نص: '+k,tx.slice(0,300)])}
+    else if(ty==='zTXt')m.extras.push(['نص مضغوط',utf8(u8.subarray(d,d+Math.min(len,40))).split('\0')[0]]);
+    else if(ty==='tIME')m.extras.push(['آخر تعديل (tIME)',dv.getUint16(d)+'-'+String(dv.getUint8(d+2)).padStart(2,'0')+'-'+String(dv.getUint8(d+3)).padStart(2,'0')+' '+String(dv.getUint8(d+4)).padStart(2,'0')+':'+String(dv.getUint8(d+5)).padStart(2,'0')+' UTC']);
+    else if(ty==='iCCP'){var u3=u8.subarray(d,d+Math.min(len,80));m.extras.push(['ملف الألوان ICC',utf8(u3.subarray(0,u3.indexOf(0)))])}
+    else if(ty==='sRGB')m.extras.push(['فضاء الألوان','sRGB']);
+    else if(ty==='gAMA')m.extras.push(['جاما',r2(dv.getUint32(d)/100000)]);
+    else if(ty==='acTL'){m.extras.push(['صورة متحركة (APNG)',dv.getUint32(d)+' إطار'])}
+    else if(ty==='eXIf'){try{var t=parseTIFF(u8.subarray(d,d+len));if(t)m.tags=m.tags.concat(t.tags)}catch(e){}}
+    if(ty==='IEND')break;p+=len+12
+  }
+  return m
+}
+function parseWEBP(u8){
+  var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),m={format:'WebP',tags:[],segments:[],extras:[],xmp:null,thumb:null,w:0,h:0},p=12;
+  while(p+8<=dv.byteLength){var ty=str(dv,p,4),len=dv.getUint32(p+4,true),d=p+8;m.segments.push({n:ty,off:p,len:len+8});
+    if(ty==='VP8X'){m.w=(dv.getUint8(d+4)|dv.getUint8(d+5)<<8|dv.getUint8(d+6)<<16)+1;m.h=(dv.getUint8(d+7)|dv.getUint8(d+8)<<8|dv.getUint8(d+9)<<16)+1;var f=dv.getUint8(d);m.extras.push(['شفافية',f&16?'نعم':'لا']);if(f&2)m.extras.push(['متحركة','نعم'])}
+    else if(ty==='VP8 '&&!m.w){m.w=dv.getUint16(d+6,true)&0x3FFF;m.h=dv.getUint16(d+8,true)&0x3FFF;m.extras.push(['الترميز','VP8 (مع فقد)'])}
+    else if(ty==='VP8L'&&!m.w){var b=dv.getUint32(d+1,true);m.w=(b&0x3FFF)+1;m.h=((b>>14)&0x3FFF)+1;m.extras.push(['الترميز','VP8L (بدون فقد)'])}
+    else if(ty==='EXIF'){try{var s=u8.subarray(d,d+len);if(str(dv,d,4)==='Exif')s=u8.subarray(d+6,d+len);var t=parseTIFF(s);if(t)m.tags=m.tags.concat(t.tags)}catch(e){}}
+    else if(ty==='XMP ')m.xmp=utf8(u8.subarray(d,d+len));
+    else if(ty==='ICCP')m.extras.push(['ملف الألوان ICC',len+' بايت']);
+    p=d+len+(len&1)}
+  return m
+}
+function parseGIF(u8){var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);var m={format:'GIF',tags:[],segments:[],extras:[['الإصدار',str(dv,0,6)]],xmp:null,thumb:null};m.w=dv.getUint16(6,true);m.h=dv.getUint16(8,true);var fr=0;for(var i=13;i<dv.byteLength-1;i++){if(dv.getUint8(i)===0x21&&dv.getUint8(i+1)===0xF9&&dv.getUint8(i+2)===4)fr++}if(fr>1)m.extras.push(['صورة متحركة',fr+' إطار']);return m}
+function parseBMP(u8){var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);var m={format:'BMP',tags:[],segments:[],extras:[],xmp:null,thumb:null};m.w=dv.getInt32(18,true);m.h=Math.abs(dv.getInt32(22,true));m.extras.push(['عمق اللون',dv.getUint16(28,true)+' بت']);return m}
+function parseBuf(buf){
+  var u8=new Uint8Array(buf),m;
+  try{
+    if(u8[0]===0xFF&&u8[1]===0xD8)m=parseJPEG(u8);
+    else if(u8[0]===0x89&&u8[1]===0x50&&u8[2]===0x4E)m=parsePNG(u8);
+    else if(String.fromCharCode(u8[0],u8[1],u8[2],u8[3])==='RIFF'&&String.fromCharCode(u8[8],u8[9],u8[10],u8[11])==='WEBP')m=parseWEBP(u8);
+    else if(String.fromCharCode(u8[0],u8[1],u8[2])==='GIF')m=parseGIF(u8);
+    else if(u8[0]===0x42&&u8[1]===0x4D)m=parseBMP(u8);
+    else if(String.fromCharCode(u8[4],u8[5],u8[6],u8[7])==='ftyp'){m={format:'HEIF/AVIF ('+String.fromCharCode(u8[8],u8[9],u8[10],u8[11]).trim()+')',tags:[],segments:[],extras:[['ملاحظة','قراءة EXIF لهذه الصيغة غير مدعومة هنا']],xmp:null,thumb:null,w:0,h:0}}
+    else m={format:'غير معروف',tags:[],segments:[],extras:[],xmp:null,thumb:null,w:0,h:0};
+  }catch(e){m={format:'تالف أو ناقص',tags:[],segments:[],extras:[['خطأ في القراءة',String(e.message||e)]],xmp:null,thumb:null,w:0,h:0}}
+  m.tags.forEach(function(t){t.text=fmtTag(t)});
+  m.gps=gpsFrom(m.tags);
+  m.get=function(n){var t=m.tags.filter(function(x){return x.name===n})[0];return t?t.text:null};
+  m.getRaw=function(n){var t=m.tags.filter(function(x){return x.name===n})[0];return t?t.raw:null};
+  m.xmpInfo=m.xmp?xmpInfo(m.xmp):[];
+  return m
+}
+
+/* ---------- privacy ---------- */
+function privacy(m){
+  var f=[];function add(l,t,d){f.push({l:l,t:t,d:d})}
+  if(m.gps)add('h','موقع GPS دقيق','الإحداثيات '+m.gps.lat.toFixed(5)+', '+m.gps.lon.toFixed(5)+' تكشف مكان التصوير، وغالبًا البيت أو العمل.');
+  ['BodySerialNumber','LensSerialNumber','CameraOwnerName','ImageUniqueID'].forEach(function(n){var v=m.get(n);if(v)add(n==='ImageUniqueID'?'m':'h',(LBL[n]||n),'القيمة: '+v+'. تربط الصورة بجهاز أو شخص محدد.')});
+  var a=m.get('Artist');if(a)add('m','اسم المصور','«'+a+'» مكتوب داخل الصورة.');
+  var dt=m.get('DateTimeOriginal');if(dt)add('m','وقت الالتقاط الدقيق',dt+'. يكشف متى كنت في المكان.');
+  var hc=m.get('HostComputer');if(hc)add('m','اسم الجهاز المضيف',hc);
+  if(m.get('Make')||m.get('Model'))add('lo','نوع الجهاز',[m.get('Make'),m.get('Model')].filter(Boolean).join(' ')+'. يكشف نوع هاتفك أو كاميرتك.');
+  var sw=m.get('Software');if(sw)add('lo','البرنامج',sw);
+  if(m.thumb)add('lo','صورة مصغرة مدمجة','قد تحتفظ بنسخة غير مقصوصة من الصورة الأصلية.');
+  if(m.xmpInfo.some(function(x){return x[0]==='المنشئ'||x[0]==='المدينة'||x[0]==='الدولة'}))add('m','بيانات XMP شخصية','اسم منشئ أو مكان داخل XMP.');
+  else if(m.xmp)add('lo','بيانات XMP','قد تحتوي سجل تعديلات أو معلومات برنامج.');
+  if(m.segments.some(function(s){return s.n==='APP13'}))add('m','IPTC/Photoshop','قد تحتوي كلمات مفتاحية ومعلومات المصور.');
+  if(m.extras.some(function(x){return /^نص|تعليق/.test(x[0])}))add('lo','نصوص مدمجة','تعليقات أو ملاحظات مكتوبة داخل الملف.');
+  var w={h:40,m:15,lo:5},s=0;f.forEach(function(x){s+=w[x.l]});s=Math.min(100,s);
+  return {items:f,score:s,level:s>=40?['خطر عالٍ','var(--bad)']:s>=15?['متوسط','var(--warn)']:s>0?['منخفض','var(--ac)']:['نظيفة','var(--ok)']}
+}
+
+/* ---------- cleaning ---------- */
+function stripJPEG(u8,segs){
+  var parts=[u8.subarray(0,2)],drop={0xE1:1,0xED:1,0xFE:1};for(var i=3;i<=0xC;i++)drop[0xE0+i]=1;delete drop[0xEE];
+  var pos=2,last=2;
+  segs.forEach(function(s){if(drop[s.m]){parts.push(u8.subarray(last,s.off));last=s.off+s.len}});
+  parts.push(u8.subarray(last));return new Blob(parts,{type:'image/jpeg'})
+}
+function stripPNG(u8,segs){
+  var drop={tEXt:1,iTXt:1,zTXt:1,eXIf:1,tIME:1},parts=[u8.subarray(0,8)],last=8;
+  segs.forEach(function(s){if(drop[s.n]){parts.push(u8.subarray(last,s.off));last=s.off+s.len}});parts.push(u8.subarray(last));return new Blob(parts,{type:'image/png'})
+}
+function canvasBlob(img,type){return new Promise(function(res){var c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);c.toBlob(res,type,0.95)})}
+function cleanItem(it){
+  var u8=new Uint8Array(it.buf),m=it.meta,base=it.name.replace(/\.[^.]+$/,'');
+  var ori=m.getRaw('Orientation');ori=ori?one(ori):1;
+  if(m.format==='JPEG'&&ori===1)return Promise.resolve({blob:stripJPEG(u8,m.segments),name:base+'-clean.jpg',note:'حذف بدون إعادة ضغط'});
+  if(m.format==='PNG')return Promise.resolve({blob:stripPNG(u8,m.segments),name:base+'-clean.png',note:'حذف بدون إعادة ضغط'});
+  var type=m.format==='JPEG'?'image/jpeg':m.format==='WebP'?'image/webp':'image/png',ext=type==='image/jpeg'?'jpg':type==='image/webp'?'webp':'png';
+  return canvasBlob(it.img,type).then(function(b){if(!b)throw new Error('تعذر');return{blob:b,name:base+'-clean.'+ext,note:'أُعيد ترميزها'+(ori>1?' مع تطبيق الاتجاه':'')}})
+}
+
+/* ---------- analysis ---------- */
+function analyze(img){
+  var W=64,H=Math.max(1,Math.round(64*img.naturalHeight/img.naturalWidth));if(H>128)H=128;
+  var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);
+  var d=x.getImageData(0,0,W,H).data,buckets={},sum=0,n=0,tr=0;
+  for(var i=0;i<d.length;i+=4){if(d[i+3]<128){tr++;continue}var r=d[i],g=d[i+1],b=d[i+2];sum+=0.299*r+0.587*g+0.114*b;n++;var k=(r>>4)<<8|(g>>4)<<4|(b>>4);var o=buckets[k]||(buckets[k]={c:0,r:0,g:0,b:0});o.c++;o.r+=r;o.g+=g;o.b+=b}
+  var arr=Object.keys(buckets).map(function(k){var o=buckets[k];return{c:o.c,r:o.r/o.c,g:o.g/o.c,b:o.b/o.c}}).sort(function(a,b){return b.c-a.c});
+  var pal=[];arr.forEach(function(o){if(pal.length>=6)return;if(pal.every(function(p){return Math.abs(p.r-o.r)+Math.abs(p.g-o.g)+Math.abs(p.b-o.b)>70}))pal.push(o)});
+  var tot=n||1;pal=pal.map(function(p){return{hex:'#'+[p.r,p.g,p.b].map(function(v){return Math.round(v).toString(16).padStart(2,'0')}).join(''),pct:Math.round(p.c/tot*100)}});
+  // histogram full-size
+  var s=Math.min(1,256/Math.max(img.naturalWidth,img.naturalHeight));var c2=document.createElement('canvas');c2.width=Math.max(1,Math.round(img.naturalWidth*s));c2.height=Math.max(1,Math.round(img.naturalHeight*s));var x2=c2.getContext('2d',{willReadFrequently:true});x2.drawImage(img,0,0,c2.width,c2.height);
+  var d2=x2.getImageData(0,0,c2.width,c2.height).data,hr=new Array(256).fill(0),hg=hr.slice(),hb=hr.slice();
+  for(var j=0;j<d2.length;j+=4){if(d2[j+3]<128)continue;hr[d2[j]]++;hg[d2[j+1]]++;hb[d2[j+2]]++}
+  // dHash
+  var c3=document.createElement('canvas');c3.width=9;c3.height=8;var x3=c3.getContext('2d',{willReadFrequently:true});x3.drawImage(img,0,0,9,8);var d3=x3.getImageData(0,0,9,8).data,bits='';
+  for(var yy=0;yy<8;yy++)for(var xx=0;xx<8;xx++){var a=d3[(yy*9+xx)*4]*0.299+d3[(yy*9+xx)*4+1]*0.587+d3[(yy*9+xx)*4+2]*0.114,b2=d3[(yy*9+xx+1)*4]*0.299+d3[(yy*9+xx+1)*4+1]*0.587+d3[(yy*9+xx+1)*4+2]*0.114;bits+=a>b2?'1':'0'}
+  var hx='';for(var q=0;q<64;q+=4)hx+=parseInt(bits.substr(q,4),2).toString(16);
+  return{pal:pal,bright:Math.round(sum/tot),alpha:tr>0,hist:[hr,hg,hb],dhash:hx}
+}
+function hexOf(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,'0')}).join('')}
+function digest(alg,buf){return crypto.subtle?crypto.subtle.digest(alg,buf).then(hexOf):Promise.resolve('غير متاح')}
+function gcd(a,b){return b?gcd(b,a%b):a}
+
+/* ---------- state ---------- */
+var items=[],sel=null,tab='sum',idc=0;
+var TABS=[['sum','info','ملخص'],['exif','list','كل البيانات'],['loc','pin','الموقع'],['pv','shield','الخصوصية'],['col','pal','الألوان'],['file','file','الملف']];
+function addFiles(files){
+  var list=Array.prototype.filter.call(files,function(f){return /^image\//.test(f.type)||/\.(heic|heif|avif|jpe?g|png|webp|gif|bmp)$/i.test(f.name)});
+  if(!list.length){toast('لا توجد صور صالحة');return}
+  list.forEach(function(f){
+    f.arrayBuffer().then(function(buf){
+      var it={id:++idc,file:f,name:f.name||('pasted-'+idc+'.png'),size:f.size,type:f.type,buf:buf,url:URL.createObjectURL(new Blob([buf],{type:f.type||'image/jpeg'})),meta:parseBuf(buf),img:null,an:null,hash:null};
+      it.priv=privacy(it.meta);items.push(it);
+      var im=new Image();im.onload=function(){it.img=im;try{it.an=analyze(im)}catch(e){it.an=null}if(!it.meta.w){it.meta.w=im.naturalWidth;it.meta.h=im.naturalHeight}if(sel===it.id)render();renderList()};
+      im.onerror=function(){it.broken=true;if(sel===it.id)render()};im.src=it.url;
+      digest('SHA-256',buf).then(function(h){it.hash=it.hash||{};it.hash.sha256=h;if(sel===it.id&&tab==='file')render()});
+      digest('SHA-1',buf).then(function(h){it.hash=it.hash||{};it.hash.sha1=h;if(sel===it.id&&tab==='file')render()});
+      if(sel===null)sel=it.id;
+      $('#app').classList.add('on');renderList();render();
+    })
+  });
+}
+function cur(){return items.filter(function(i){return i.id===sel})[0]}
+function renderList(){
+  $('#cnt').textContent=items.length+(items.length===1?' صورة':' صور');
+  $('#list').innerHTML=items.map(function(it){return '<button class="it'+(it.id===sel?' sel':'')+'" data-id="'+it.id+'"><img src="'+it.url+'" alt=""><div><b>'+esc(it.name)+'</b><span>'+esc(it.meta.format)+' - '+fmtSize(it.size)+'</span></div><i class="dot" style="background:'+it.priv.level[1]+'" title="الخصوصية: '+it.priv.level[0]+'"></i></button>'}).join('')
+}
+$('#list').onclick=function(e){var b=e.target.closest('.it');if(b){sel=+b.dataset.id;tab='sum';renderList();render()}};
+$('#clr').onclick=function(){items.forEach(function(i){URL.revokeObjectURL(i.url)});items=[];sel=null;$('#app').classList.remove('on');$('#file').value=''};
+
+function kv(label,val,ltr){return '<div class="k"><small>'+label+'</small><b'+(ltr?' class="l"':'')+'>'+(ltr?'\u2066'+esc(val)+'\u2069':esc(val))+'</b></div>'}
+function render(){
+  var it=cur();if(!it){return}
+  var m=it.meta,w=m.w,h=m.h,g=w&&h?gcd(w,h):1;
+  var top='<div class="top"><div class="prev">'+(it.broken?'<div class="empty">المتصفح لا يعرض هذه الصيغة، لكن البيانات متاحة</div>':'<img src="'+it.url+'" alt="معاينة">')+'</div><div class="kv">'+
+   kv('الاسم',it.name,true)+kv('الحجم',fmtSize(it.size))+kv('الصيغة',m.format)+kv('الأبعاد',w?w+' × '+h:'غير معروف',true)+
+   kv('الميغابكسل',w?r2(w*h/1e6)+' MP':'-',true)+kv('النسبة',w?(w/g)+':'+(h/g):'-',true)+
+   kv('الكاميرا',[m.get('Make'),m.get('Model')].filter(Boolean).join(' ')||'غير متوفر',true)+kv('تاريخ الالتقاط',m.get('DateTimeOriginal')||'غير متوفر',true)+
+   kv('الموقع',m.gps?m.gps.lat.toFixed(5)+', '+m.gps.lon.toFixed(5):'لا يوجد',true)+kv('الخصوصية',it.priv.level[0]+' ('+it.priv.score+'/100)')+
+   '</div></div>'+
+   '<div class="acts"><button class="btn p" data-a="clean">'+ic('broom')+'تنظيف وتنزيل</button><button class="btn" data-a="json">'+ic('dl')+'JSON</button><button class="btn" data-a="csv">'+ic('dl')+'CSV لكل الصور</button><button class="btn" data-a="cleanall">'+ic('broom')+'تنظيف الكل</button><button class="btn" data-a="rm">'+ic('x')+'إزالة</button></div>'+
+   '<nav class="tabs" role="tablist">'+TABS.map(function(t){return '<button class="tab'+(t[0]===tab?' on':'')+'" data-t="'+t[0]+'" role="tab">'+ic(t[1])+t[2]+'</button>'}).join('')+'</nav>';
+  $('#det').innerHTML=top+'<div class="body" id="body"></div>';
+  body(it)
+}
+function body(it){
+  var m=it.meta,b=$('#body'),h='';
+  if(tab==='sum'){
+    var keys=['Make','Model','LensModel','Software','DateTimeOriginal','ExposureTime','FNumber','ISO','FocalLength','FocalLengthIn35mm','Flash','WhiteBalance','ExposureProgram','MeteringMode','ExposureBias','Orientation','Artist','Copyright'];
+    var shown=keys.filter(function(k){return m.get(k)});
+    h+=shown.length?'<div class="kv">'+shown.map(function(k){return kv(LBL[k]||k,m.get(k),true)}).join('')+'</div>':'<div class="empty">لا توجد بيانات EXIF في هذه الصورة. غالبًا حذفها تطبيق مراسلة أو برنامج تعديل، وهذا جيد لخصوصيتك.</div>';
+    if(m.extras.length)h+='<h4>تفاصيل الملف</h4><div class="kv">'+m.extras.map(function(x){return kv(x[0],x[1])}).join('')+'</div>';
+    if(m.xmpInfo.length)h+='<h4>XMP</h4><div class="kv">'+m.xmpInfo.map(function(x){return kv(x[0],x[1])}).join('')+'</div>';
+    if(m.thumb){h+='<h4>الصورة المصغرة المدمجة</h4><img style="border-radius:10px;max-width:160px" alt="مصغرة" src="'+URL.createObjectURL(new Blob([m.thumb],{type:'image/jpeg'}))+'">'}
+  }else if(tab==='exif'){
+    if(!m.tags.length&&!m.extras.length&&!m.xmp){h='<div class="empty">لا توجد وسوم</div>'}else{
+      h='<input class="search" id="q" placeholder="ابحث في الوسوم..." aria-label="بحث"><div style="overflow:auto;max-height:520px"><table id="tt"><thead><tr><th>الوسم</th><th>المعنى</th><th>القيمة</th></tr></thead><tbody>';
+      var gs={};m.tags.forEach(function(t){(gs[t.g]=gs[t.g]||[]).push(t)});
+      var GN={Image:'الصورة (IFD0)',Exif:'Exif',GPS:'GPS',Interop:'Interop'};
+      Object.keys(gs).forEach(function(g){h+='<tr class="gh"><td colspan="3">'+(GN[g]||g)+'</td></tr>';gs[g].forEach(function(t){h+='<tr><td class="n" style="direction:ltr;text-align:right">'+esc(t.name)+'</td><td class="n">'+esc(LBL[t.name]||'')+'</td><td class="v">'+esc(t.text)+'</td></tr>'})});
+      if(m.extras.length){h+='<tr class="gh"><td colspan="3">الملف</td></tr>';m.extras.forEach(function(x){h+='<tr><td class="n" colspan="2">'+esc(x[0])+'</td><td class="v">'+esc(x[1])+'</td></tr>'})}
+      h+='</tbody></table></div>';
+      if(m.xmp)h+='<h4>XMP الخام</h4><pre>'+esc(m.xmp.slice(0,20000))+'</pre>'}
+  }else if(tab==='loc'){
+    if(!m.gps)h='<div class="empty">'+ic('pin')+'<br>لا توجد إحداثيات GPS في هذه الصورة.</div>';
+    else{var g=m.gps,z=0.01,bb=[g.lon-z,g.lat-z,g.lon+z,g.lat+z].map(function(v){return v.toFixed(6)}).join('%2C');
+      h='<div class="kv">'+kv('خط العرض',g.lat.toFixed(6),true)+kv('خط الطول',g.lon.toFixed(6),true)+kv('خط العرض DMS',g.latDms,true)+kv('خط الطول DMS',g.lonDms,true)+(g.alt!=null?kv('الارتفاع',r2(g.alt)+' م',true):'')+(g.dir!=null?kv('الاتجاه',r2(g.dir)+'°',true):'')+(g.speed!=null?kv('السرعة',r2(g.speed),true):'')+(m.get('GPSDateStamp')?kv('تاريخ GPS',m.get('GPSDateStamp'),true):'')+'</div>'+
+      '<div class="acts" style="padding:12px 0 0"><button class="btn" data-a="cpc">'+ic('copy')+'نسخ الإحداثيات</button><a class="btn" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+g.lat+'&mlon='+g.lon+'#map=16/'+g.lat+'/'+g.lon+'">'+ic('globe')+'OpenStreetMap</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+g.lat+','+g.lon+'">'+ic('globe')+'Google Maps</a><button class="btn p" data-a="map" data-bb="'+bb+'" data-ll="'+g.lat+'%2C'+g.lon+'">'+ic('pin')+'عرض الخريطة هنا</button></div><div class="map" id="map"></div><p style="color:var(--mu);font-size:.78rem;margin-top:8px">الخريطة تُحمَّل من OpenStreetMap فقط عند الضغط، وإحداثياتك لا تُرسل قبل ذلك.</p>'}
+  }else if(tab==='pv'){
+    var p=it.priv;
+    h='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.05rem;color:'+p.level[1]+'">'+p.level[0]+'</b><span style="color:var(--mu)">'+p.score+' / 100</span></div><div class="meter"><i style="width:'+Math.max(4,p.score)+'%;background:'+p.level[1]+'"></i></div>';
+    if(!p.items.length)h+='<div class="empty">'+ic('shield','var(--ok)')+'<br>لم نجد بيانات حساسة. الصورة آمنة للمشاركة.</div>';
+    else{h+=p.items.map(function(x){return '<div class="fl"><span class="chip '+x.l+'">'+({h:'عالٍ',m:'متوسط',lo:'منخفض'})[x.l]+'</span><div><b>'+esc(x.t)+'</b><p>'+esc(x.d)+'</p></div></div>'}).join('');
+      h+='<div class="acts" style="padding:14px 0 0"><button class="btn p" data-a="clean">'+ic('broom')+'نزّل نسخة نظيفة</button></div><p style="color:var(--mu);font-size:.78rem;margin-top:8px">'+(m.format==='JPEG'||m.format==='PNG'?'الحذف يتم على مستوى الملف بدون إعادة ضغط، فلا تتأثر الجودة.':'ستُعاد ترميز الصورة لحذف البيانات.')+'</p>'}
+  }else if(tab==='col'){
+    if(!it.an)h='<div class="empty">جارٍ التحليل...</div>';
+    else{var a=it.an;h='<div class="pal">'+a.pal.map(function(c){return '<button class="sw" data-hex="'+c.hex+'" title="انسخ"><i style="background:'+c.hex+'"></i><span>'+c.hex+'</span><span style="font-family:inherit;color:var(--mu)">'+c.pct+'%</span></button>'}).join('')+'</div>'+
+      '<div class="kv">'+kv('متوسط السطوع',a.bright+' / 255 ('+(a.bright<85?'داكنة':a.bright>170?'فاتحة':'متوسطة')+')')+kv('شفافية',a.alpha?'يوجد':'لا يوجد')+kv('بصمة بصرية (dHash)',a.dhash,true)+'</div><h4>المدرج التكراري RGB</h4><canvas id="hist" width="256" height="90" style="width:100%;max-width:520px"></canvas><p style="color:var(--mu);font-size:.78rem;margin-top:6px">البصمة البصرية تتشابه بين الصور المتقاربة حتى لو اختلف الحجم أو الضغط.</p>'}
+  }else if(tab==='file'){
+    var hs=it.hash||{},sg=m.segments;
+    h='<div class="kv">'+kv('SHA-256',hs.sha256||'...',true)+kv('SHA-1',hs.sha1||'...',true)+kv('نوع MIME',it.type||'غير معروف',true)+kv('آخر تعديل للملف',it.file.lastModified?new Date(it.file.lastModified).toLocaleString('ar-EG'):'-')+'</div>';
+    if(hs.sha256)h+='<div class="acts" style="padding:10px 0"><button class="btn" data-a="cph">'+ic('copy')+'نسخ SHA-256</button></div>';
+    if(sg.length)h+='<h4>بنية الملف ('+sg.length+')</h4><div style="overflow:auto;max-height:240px"><table><thead><tr><th>المقطع</th><th>الإزاحة</th><th>الحجم</th></tr></thead><tbody>'+sg.slice(0,200).map(function(s){return '<tr><td class="v">'+esc(s.n)+'</td><td class="v">'+s.off+'</td><td class="v">'+s.len+'</td></tr>'}).join('')+'</tbody></table></div>';
+    var u=new Uint8Array(it.buf,0,Math.min(256,it.buf.byteLength)),hx='';
+    for(var i=0;i<u.length;i+=16){var row=Array.prototype.slice.call(u,i,i+16);hx+=i.toString(16).padStart(6,'0')+'  '+row.map(function(x){return x.toString(16).padStart(2,'0')}).join(' ').padEnd(47)+'  '+row.map(function(x){return x>31&&x<127?String.fromCharCode(x):'.'}).join('')+'\n'}
+    h+='<h4>أول 256 بايت</h4><div class="hex">'+esc(hx)+'</div>'
+  }
+  b.innerHTML=h;
+  if(tab==='col'&&it.an){var c=$('#hist'),x=c.getContext('2d'),H=it.an.hist,mx=Math.max.apply(null,H[0].concat(H[1],H[2]).map(function(v,i){return i===0||i===255?0:v}))||1;
+    x.globalCompositeOperation='lighter';[['#ef4444',0],['#22c55e',1],['#3b82f6',2]].forEach(function(cc){x.fillStyle=cc[0];for(var i=0;i<256;i++){var hh=Math.min(90,H[cc[1]][i]/mx*88);x.fillRect(i,90-hh,1,hh)}})}
+  var q=$('#q');if(q)q.oninput=function(){var v=q.value.toLowerCase();Array.prototype.forEach.call($('#tt tbody').rows,function(r){if(r.classList.contains('gh'))return;r.style.display=r.textContent.toLowerCase().indexOf(v)>-1?'':'none'})}
+}
+function csvCell(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCSV(){
+  var cols=['name','size','format','width','height','make','model','datetime','lat','lon','altitude','software','privacy','sha256'];
+  var rows=items.map(function(i){var m=i.meta;return [i.name,i.size,m.format,m.w,m.h,m.get('Make'),m.get('Model'),m.get('DateTimeOriginal'),m.gps&&m.gps.lat,m.gps&&m.gps.lon,m.gps&&m.gps.alt,m.get('Software'),i.priv.level[0]+' '+i.priv.score,i.hash&&i.hash.sha256].map(csvCell).join(',')});
+  save(new Blob(['\ufeff'+cols.join(',')+'\n'+rows.join('\n')],{type:'text/csv'}),'image-report.csv')
+}
+function exportJSON(it){
+  var m=it.meta;var o={file:{name:it.name,size:it.size,type:it.type,sha256:it.hash&&it.hash.sha256,sha1:it.hash&&it.hash.sha1},format:m.format,width:m.w,height:m.h,gps:m.gps||null,privacy:{score:it.priv.score,level:it.priv.level[0],findings:it.priv.items.map(function(x){return x.t})},exif:m.tags.map(function(t){return{group:t.g,name:t.name,value:t.text}}),details:m.extras,xmp:m.xmp,palette:it.an&&it.an.pal,dhash:it.an&&it.an.dhash};
+  save(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}),it.name.replace(/\.[^.]+$/,'')+'-info.json')
+}
+$('#det').onclick=function(e){
+  var t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;render();return}
+  var s=e.target.closest('[data-hex]');if(s){copy(s.dataset.hex);return}
+  var a=e.target.closest('[data-a]');if(!a)return;var it=cur(),k=a.dataset.a;
+  if(k==='json')exportJSON(it);else if(k==='csv')exportCSV();
+  else if(k==='rm'){URL.revokeObjectURL(it.url);items=items.filter(function(i){return i!==it});sel=items.length?items[0].id:null;if(!items.length){$('#app').classList.remove('on')}else render();renderList()}
+  else if(k==='clean'||k==='cleanall'){
+    var list=k==='clean'?[it]:items.slice();a.disabled=true;
+    list.reduce(function(p,x){return p.then(function(){if(!x.img&&!/^(JPEG|PNG)$/.test(x.meta.format))throw new Error('تعذر قراءة '+x.name);return cleanItem(x).then(function(r){save(r.blob,r.name);if(k==='clean')toast('تم: '+r.note)})})},Promise.resolve()).then(function(){if(k!=='clean')toast('تم تنظيف '+list.length+' صور')}).catch(function(er){toast(er.message||'فشل التنظيف')}).then(function(){a.disabled=false})}
+  else if(k==='cpc')copy(it.meta.gps.lat.toFixed(6)+', '+it.meta.gps.lon.toFixed(6));
+  else if(k==='cph')copy(it.hash.sha256);
+  else if(k==='map'){$('#map').innerHTML='<iframe loading="lazy" title="خريطة" src="https://www.openstreetmap.org/export/embed.html?bbox='+a.dataset.bb+'&layer=mapnik&marker='+a.dataset.ll+'"></iframe>'}
+};
+
+/* input */
+var drop=$('#drop'),inp=$('#file');
+drop.onclick=function(){inp.click()};drop.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}};
+inp.onchange=function(){addFiles(inp.files);inp.value=''};
+['dragenter','dragover'].forEach(function(n){window.addEventListener(n,function(e){e.preventDefault();drop.classList.add('over')})});
+['dragleave','drop'].forEach(function(n){window.addEventListener(n,function(e){e.preventDefault();drop.classList.remove('over')})});
+window.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files)});
+window.addEventListener('paste',function(e){var fs=[];Array.prototype.forEach.call((e.clipboardData&&e.clipboardData.items)||[],function(i){if(i.kind==='file'){var f=i.getAsFile();if(f)fs.push(f)}});if(fs.length)addFiles(fs)});
+})();
+</script>
 </body>
 </html>
